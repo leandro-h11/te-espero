@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Te espero no ipê</title>
+<meta name="claude:search" content="Joguinho romântico em pixel art, jogável no celular e no computador. A personagem caminha por uma trilha com um cachorro caramelo, recolhe três lembranças e encontra o namorado debaixo de um ipê amarelo. Os dois se abraçam, anoitece com fogos e uma carta se abre.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#2b1433;color:#3a1c33;font:500 18px/1.45 "Pixelify Sans",ui-monospace,monospace;display:grid;place-items:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#palco{position:relative;overflow:hidden;height:100vh;width:min(100vw,62vh);height:100dvh;width:min(100vw,62dvh)}
+canvas{display:block}
+#tela{width:100%;height:100%;image-rendering:pixelated;transition:transform 1.8s ease-in-out;transform-origin:50% 50%}
+button{font:700 19px/1 "Pixelify Sans",ui-monospace,monospace;min-height:50px;padding:0 24px;color:#fff;background:#d92f4c;border:3px solid #3a1c33;border-radius:0;box-shadow:inset 0 3px #ff7d8c,inset 0 -5px #a31c3a;cursor:pointer}
+button:active{box-shadow:inset 0 5px #a31c3a}
+button:focus-visible{outline:3px solid #ffd84a;outline-offset:3px}
+.some{opacity:0;pointer-events:none;visibility:hidden}
+#inicio,#cartao,#carta,#fala{transition:opacity .5s,visibility .5s}
+#inicio{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:9% 20px 8%;text-align:center}
+h1{margin:0;font-size:clamp(38px,11vmin,58px);line-height:1;color:#fff6df;text-shadow:3px 0 #5b1f45,-3px 0 #5b1f45,0 3px #5b1f45,0 -3px #5b1f45,0 7px #5b1f45}
+#inicio p{margin:14px 0 0;color:#fff;font-size:17px;text-shadow:0 2px #3a1c33,2px 0 #3a1c33,-2px 0 #3a1c33}
+#topo{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#placar{height:36px;image-rendering:pixelated}
+#som{pointer-events:auto;min-height:44px;font-size:15px;padding:0 12px;background:#3a1c33;box-shadow:none;border-color:#fff6df}
+.papel{background:#fff3da;border:4px solid #3a1c33;box-shadow:inset 0 0 0 4px #e9b872,0 8px 0 #3a1c3366}
+#fala{position:absolute;left:14px;right:14px;bottom:22px;padding:18px 20px 16px;cursor:pointer}
+#fala b,#texto b{color:#b3203f;font-weight:700}
+#fala p{margin:4px 0 0}
+#fala small{display:block;text-align:right;font-size:14px;color:#8a4a55}
+#cartao{position:absolute;left:8%;right:8%;top:7%;padding:22px 20px 24px;text-align:center}
+#cartao canvas{margin:0 auto;width:96px;image-rendering:pixelated;animation:pulo 1s steps(4) infinite alternate}
+#cartao h2{margin:8px 0 14px;font-size:28px;line-height:1.1}
+@keyframes pulo{to{transform:translateY(-8px)}}
+#carta{position:absolute;inset:5% 5%;padding:26px 24px;display:flex;flex-direction:column;gap:14px}
+#texto{flex:1;overflow-y:auto;white-space:pre-wrap;touch-action:pan-y;margin:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="palco">
+<canvas id="tela"></canvas>
+<div id="topo" class="some"><canvas id="placar" width="42" height="12" aria-label="Lembranças encontradas"></canvas><button id="som">Som: ligado</button></div>
+<section id="inicio"><div><h1>Te espero<br>no ipê</h1><p id="sub"></p></div><div><button id="jogar" hidden>Começar</button><p id="aviso">Se o botão Começar não aparecer, este arquivo está aberto numa prévia que não roda jogos. Abra pelo link, no Safari ou no Chrome.</p></div></section>
+<section id="fala" class="papel some" aria-live="polite"><b id="ft"></b><p id="fp"></p><small>toque para continuar</small></section>
+<section id="cartao" class="papel some"><canvas id="env" width="32" height="26"></canvas><h2 id="para"></h2><button id="abrir">Abrir a carta</button></section>
+<section id="carta" class="papel some"><p id="texto"></p><button id="denovo">Jogar de novo</button></section>
+</main>
+<script>
+addEventListener('error', e => { document.getElementById('aviso').textContent = 'Erro: ' + e.message + ' (linha ' + e.lineno + ')'; });
+</script>
+<script>
+const CONFIG = {
+  ela: 'Lia',
+  ele: 'Téo',
+  lembrancas: [
+    ['O primeiro oi', 'Aquele dia em que a conversa era para durar cinco minutos e durou a noite toda.'],
+    ['A chuva', 'A gente sem guarda-chuva, rindo no meio da rua.'],
+    ['O plano', 'Você disse "um dia a gente vê o ipê florido lá de cima". Hoje é o dia.']
+  ],
+  carta: 'Eu cheguei mais cedo só para ver você subindo a escada.\n\nO ipê floresce por poucos dias no ano, e eu queria que um deles fosse nosso.\n\nObrigado por cada caminho que você fez comigo até aqui. O próximo a gente escolhe junto.',
+  cores: {
+    ela: { pele: '#e8a878', cabelo: '#7a3b28', brilho: '#a85c38', roupa: '#e8505b', sombra: '#b02f48', detalhe: '#ffd84a', bota: '#6b3526' },
+    ele: { pele: '#d99a6c', cabelo: '#2c1a22', brilho: '#543040', roupa: '#2f7f8c', sombra: '#1f5a6b', detalhe: '#fff0d0', bota: '#4a2a26' }
+  }
+};
+
+const $ = id => document.getElementById(id);
+const W = 240, WH = 1150, CONTORNO = '#2e1426';
+let H = 480, semente = 7;
+const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+const entre = (a, b) => a + rnd() * (b - a);
+const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+const tela = $('tela'), c = tela.getContext('2d');
+const nova = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; return [k, k.getContext('2d')]; };
+const ret = (g, cor, x, y, w = 1, h = 1) => { g.fillStyle = cor; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const elipse = (g, cor, cx, cy, rx, ry, y0 = -99, y1 = 9999) => {
+  g.fillStyle = cor;
+  for (let y = Math.ceil(cy - ry); y <= cy + ry; y++) {
+    if (y < y0 || y > y1) continue;
+    const m = Math.round(rx * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) ** 2)));
+    if (m) g.fillRect(Math.round(cx) - m, y, m * 2, 1);
+  }
+};
+const contornar = (k, cor = CONTORNO) => {
+  const [s, g] = nova(k.width, k.height);
+  for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.drawImage(k, x, y);
+  g.globalCompositeOperation = 'source-in';
+  ret(g, cor, 0, 0, k.width, k.height);
+  g.globalCompositeOperation = 'source-over';
+  g.drawImage(k, 0, 0);
+  return s;
+};
+
+const CORACAO = ['.XX.XX.', 'XoXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+const coracao = (g, x, y, cor = '#e8304f', luz = '#ffb3ba') => CORACAO.forEach((l, j) => [...l].forEach((p, i) => {
+  if (p !== '.') ret(g, p === 'o' ? luz : cor, x + i, y + j);
+}));
+
+function pessoa(o, menina, dir, f) {
+  const [k, g] = nova(34, 50), dy = f % 2, l1 = f === 1 ? 2 : 0, l2 = f === 3 ? 2 : 0;
+  const lado = dir === 'lado', costas = dir === 'cima', b = 1 - dy;
+  const mecha = (x, y, h) => ret(g, o.brilho, x, y + b, 1, h);
+  if (menina && !costas) {
+    if (lado) { elipse(g, o.cabelo, 12, 20 + b, 6, 12); mecha(8, 16, 11); mecha(11, 20, 9); }
+    else { elipse(g, o.cabelo, 17, 19 + b, 12, 13); mecha(6, 18, 9); mecha(28, 18, 9); }
+  }
+  const pe = (x, l) => {
+    ret(g, menina ? o.pele : '#3d3350', x, 36 - l, 4, 8);
+    ret(g, o.bota, x, 42 - l, lado ? 5 : 4, 4);
+  };
+  if (lado) { pe(15 - l1, l1); pe(15 + l2, l2); } else { pe(12, l1); pe(18, l2); }
+  for (let y = 24; y < 38; y++) {
+    if (!menina && y > 36) break;
+    let m = menina ? (y < 30 ? 5 : 5 + Math.round((y - 29) * .5)) : 6;
+    if (lado) m -= 1;
+    ret(g, o.roupa, 17 - m, y + b, m * 2, 1);
+    ret(g, o.sombra, 17 + m - 3, y + b, 3, 1);
+  }
+  if (menina) { ret(g, o.detalhe, 12, 29 + b, 10, 1); ret(g, o.sombra, 11, 37, 13, 1); }
+  else { ret(g, '#4a2a26', 11, 34 + b, 12, 2); if (!costas) ret(g, o.detalhe, lado ? 19 : 14, 24 + b, lado ? 3 : 6, 2); }
+  const braco = (x, s) => { ret(g, o.roupa, x, 25 + b + s, 3, 6); ret(g, o.pele, x, 31 + b + s, 3, 3); };
+  const s1 = f === 1 ? -1 : f === 3 ? 1 : 0;
+  if (lado) { ret(g, o.sombra, 14 + s1 * 2, 26 + b, 4, 6); ret(g, o.pele, 14 + s1 * 3, 32 + b, 4, 2); }
+  else { braco(8, s1); braco(23, -s1); }
+  const cy = 14 + b;
+  if (costas) {
+    elipse(g, o.cabelo, 17, cy, 10, 10);
+    if (menina) {
+      elipse(g, o.cabelo, 17, 21 + b, 10, 13);
+      for (const [x, y, h] of [[10, 14, 12], [13, 10, 9], [14, 24, 7], [18, 17, 13], [22, 11, 8], [23, 22, 7]]) mecha(x, y, h);
+      ret(g, o.detalhe, 11, 11 + b, 4, 6); ret(g, o.detalhe, 19, 11 + b, 4, 6); ret(g, o.detalhe, 14, 13 + b, 6, 3); ret(g, '#d99a2b', 16, 12 + b, 2, 4); ret(g, o.detalhe, 14, 17 + b, 2, 4); ret(g, o.detalhe, 18, 17 + b, 2, 4);
+    } else {
+      for (const [x, y] of [[8, 6], [14, 3], [20, 4], [25, 8]]) elipse(g, o.cabelo, x, y + b, 3, 3);
+      for (const [x, y, h] of [[11, 8, 4], [15, 6, 5], [20, 9, 5], [23, 13, 4], [13, 15, 4]]) mecha(x, y, h);
+      ret(g, o.pele, 14, 23 + b, 6, 2);
+    }
+  } else {
+    elipse(g, o.pele, 17, cy + 1, 9, 9);
+    if (lado) {
+      elipse(g, o.cabelo, 16, cy - 2, 10, 9, 0, cy - 1);
+      ret(g, o.cabelo, 7, cy - 3, menina ? 7 : 5, menina ? 13 : 9);
+      ret(g, o.cabelo, 14, cy - 2, 5, 3);
+      ret(g, CONTORNO, 21, cy + 1, 2, 4); ret(g, '#fff', 21, cy + 1);
+      ret(g, '#f08070', 18, cy + 6, 3, 1); ret(g, '#8c3a3a', 23, cy + 7, 2, 1);
+      mecha(11, 8, 7); mecha(15, 6, 5);
+    } else {
+      elipse(g, o.cabelo, 17, cy - 2, 10, 9, 0, cy - 3);
+      ret(g, o.cabelo, 7, cy - 3, 3, menina ? 13 : 5); ret(g, o.cabelo, 24, cy - 3, 3, menina ? 13 : 5);
+      ret(g, o.cabelo, 10, cy - 2, 6, 2); ret(g, o.cabelo, 20, cy - 2, 4, 1);
+      for (const x of [12, 20]) { ret(g, CONTORNO, x, cy + 1, 2, 4); ret(g, '#fff', x, cy + 1); }
+      ret(g, '#f08070', 10, cy + 6, 3, 1); ret(g, '#f08070', 21, cy + 6, 3, 1);
+      ret(g, '#8c3a3a', 15, cy + 7, 4, 1); ret(g, '#8c3a3a', 16, cy + 8, 2, 1);
+      mecha(12, 6, 4); mecha(17, 4, 5); mecha(21, 6, 4);
+    }
+    if (!menina) for (const [x, y] of [[8, 6], [13, 3], [19, 3], [24, 6]]) elipse(g, o.cabelo, x, y + b, 3, 3);
+    if (menina) { ret(g, o.detalhe, lado ? 9 : 22, cy - 8, 5, 4); ret(g, '#d99a2b', lado ? 11 : 24, cy - 7, 1, 2); }
+  }
+  return contornar(k);
+}
+const conjunto = (o, m) => Object.fromEntries(['cima', 'baixo', 'lado'].map(d => [d, [0, 1, 2, 3].map(f => pessoa(o, m, d, f))]));
+const ELA = conjunto(CONFIG.cores.ela, true), ELE = conjunto(CONFIG.cores.ele, false);
+
+const ABRACO = (() => {
+  const [k, g] = nova(50, 52), a = CONFIG.cores.ela, b = CONFIG.cores.ele;
+  const junto = (img, o, x, y, dx) => {
+    g.drawImage(img, 0, 26, 34, 24, x, y + 26, 34, 24); g.drawImage(img, 0, 0, 34, 26, x + dx, y, 34, 26);
+    for (const e of [12, 20]) { ret(g, o.pele, x + dx + e, y + 16, 2, 4); ret(g, CONTORNO, x + dx + e - 1, y + 18, 4, 1); ret(g, CONTORNO, x + dx + e - 1, y + 17); ret(g, CONTORNO, x + dx + e + 2, y + 17); }
+  };
+  junto(ELE.baixo[0], b, 0, 1, 1); junto(ELA.baixo[0], a, 15, 3, -1);
+  ret(g, CONTORNO, 11, 30, 20, 6); ret(g, a.roupa, 15, 31, 16, 4); ret(g, a.pele, 12, 31, 3, 4);
+  ret(g, CONTORNO, 20, 35, 19, 5); ret(g, b.roupa, 20, 36, 15, 3); ret(g, b.pele, 35, 36, 3, 3);
+  return k;
+})();
+
+const CAO = [0, 1].map(f => {
+  const [k, g] = nova(26, 20), p = '#d98a3d', s = '#b0652a';
+  for (const [x, l] of [[5, f], [8, 1 - f], [14, f], [17, 1 - f]]) ret(g, x % 2 ? s : p, x + l, 12, 2, 6 - l);
+  elipse(g, p, 12, 10, 8, 4); ret(g, '#f0bd7a', 8, 12, 9, 2);
+  ret(g, p, 2, 4 - f + 1, 2, 5); ret(g, p, 3, 8, 3, 2);
+  elipse(g, p, 19, 7, 4, 4); ret(g, '#f0bd7a', 21, 8, 4, 3); ret(g, CONTORNO, 24, 8);
+  ret(g, CONTORNO, 20, 6, 1, 2); ret(g, s, 15, 3, 3, 5); ret(g, '#d92f4c', 15, 10, 4, 1);
+  return contornar(k);
+});
+
+function copa(g, cx, cy, rx, ry, tons, n) {
+  elipse(g, tons[0], cx, cy, rx - 3, ry - 3);
+  const pts = Array.from({ length: n }, () => {
+    const a = rnd() * 6.283, r = Math.sqrt(rnd());
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  }).sort((a, b) => b[1] - a[1]);
+  for (const [x, y] of pts) {
+    const luz = -y * .75 - x * .45 + entre(-.35, .35);
+    const t = luz > .62 ? 3 : luz > .12 ? 2 : luz > -.4 ? 1 : 0;
+    const X = cx + x * rx, Y = cy + y * ry;
+    ret(g, tons[t], X - 1, Y, 4, 2); ret(g, tons[t], X, Y - 1, 2, 4);
+  }
+}
+const VERDE = ['#1f4a3a', '#2f6b3f', '#4f9143', '#8fbf4d'];
+const ROXO = ['#5a2566', '#873b8c', '#b85cb0', '#e695cf'];
+const AMARELO = ['#b86a1c', '#e09a1f', '#ffc928', '#ffec7a'];
+function arvore(tons, rx, ry, tronco = 20) {
+  const w = rx * 2 + 10, h = ry * 2 + tronco + 8, [k, g] = nova(w, h), x = w >> 1, base = h - 3;
+  for (let y = 0; y < tronco + ry; y++) {
+    const m = 3 + Math.round(rx / 22) + (y < 4 ? 4 - y : 0);
+    ret(g, '#6b3b2a', x - m, base - y, m * 2, 1); ret(g, '#9a5c38', x - m + 1, base - y, 2, 1); ret(g, '#4a2622', x + m - 2, base - y, 2, 1);
+  }
+  copa(g, x, ry + 4, rx, ry, tons, rx * ry * .55);
+  return contornar(k);
+}
+const T = { verde: arvore(VERDE, 23, 22), verde2: arvore(VERDE, 18, 24), roxo: arvore(ROXO, 22, 20), ipe: arvore(AMARELO, 48, 40, 44) };
+const arbusto = (tons, flor) => {
+  const [k, g] = nova(34, 24);
+  copa(g, 17, 13, 14, 9, tons, 90);
+  if (flor) for (let i = 0; i < 9; i++) { const x = entre(6, 26), y = entre(6, 18); ret(g, flor, x, y, 3, 3); ret(g, '#fff3da', x + 1, y + 1); }
+  return contornar(k);
+};
+T.arb = arbusto(VERDE); T.arbr = arbusto(VERDE, '#ff7d9a'); T.arba = arbusto(VERDE, '#7f8cf0');
+
+T.poste = (() => {
+  const [k, g] = nova(20, 54);
+  ret(g, '#4b3a5c', 9, 14, 3, 36); ret(g, '#75608a', 9, 14, 1, 36); ret(g, '#4b3a5c', 6, 49, 9, 3); ret(g, '#4b3a5c', 7, 46, 7, 3);
+  ret(g, '#4b3a5c', 5, 3, 11, 2); ret(g, '#4b3a5c', 8, 1, 5, 2); ret(g, '#ffd98a', 6, 5, 9, 8); ret(g, '#fff6d0', 8, 6, 3, 5);
+  ret(g, '#4b3a5c', 10, 5, 1, 8); ret(g, '#4b3a5c', 7, 13, 7, 2);
+  return contornar(k);
+})();
+T.banco = (() => {
+  const [k, g] = nova(54, 30);
+  for (const y of [3, 8, 13]) { ret(g, '#c4682f', 3, y, 48, 4); ret(g, '#ee9a4a', 3, y, 48, 1); }
+  ret(g, '#8a4224', 2, 18, 50, 5); ret(g, '#d97a38', 2, 18, 50, 2);
+  for (const x of [5, 46]) { ret(g, '#5a2a26', x, 1, 3, 26); }
+  return contornar(k);
+})();
+T.vaso = (() => {
+  const [k, g] = nova(34, 42);
+  copa(g, 17, 14, 14, 11, VERDE, 70);
+  for (let i = 0; i < 13; i++) { const x = entre(5, 27), y = entre(4, 20), q = ['#ff8fb0', '#fff3da', '#ff5d7a'][i % 3]; ret(g, q, x, y, 4, 3); ret(g, q, x + 1, y - 1, 2, 5); ret(g, '#ffd84a', x + 1, y + 1, 2, 1); }
+  ret(g, '#d98a5c', 7, 23, 20, 4); for (let y = 0; y < 11; y++) { ret(g, '#b8623f', 9 + (y >> 2), 27 + y, 16 - (y >> 2) * 2, 1); ret(g, '#e09a68', 11 + (y >> 2), 27 + y, 2, 1); }
+  return contornar(k);
+})();
+T.placa = (() => {
+  const [k, g] = nova(34, 32);
+  ret(g, '#7a4028', 15, 6, 4, 24); ret(g, '#c4783c', 3, 5, 26, 13); ret(g, '#eba65c', 3, 5, 26, 2); ret(g, '#c4783c', 29, 8, 2, 7);
+  coracao(g, 12, 9, '#b3203f', '#ff8f9c');
+  return contornar(k);
+})();
+T.casa = (() => {
+  const [k, g] = nova(84, 92);
+  ret(g, '#f3d9b0', 10, 44, 64, 44); ret(g, '#d9b088', 64, 44, 10, 44); ret(g, '#4f7fb8', 10, 82, 64, 6);
+  for (let y = 0; y < 34; y++) { const m = 22 + Math.round(y * .52); ret(g, y % 6 === 5 ? '#8a3328' : y % 6 === 0 ? '#e88458' : '#c4523a', 42 - m, 14 + y, m * 2, 1); }
+  ret(g, '#a86b50', 56, 4, 9, 18); ret(g, '#d99a7a', 55, 3, 11, 3);
+  ret(g, '#3f6ca8', 35, 58, 15, 30); ret(g, '#6b9ad0', 37, 60, 11, 12); ret(g, '#ffd84a', 46, 75, 2, 2);
+  for (const x of [15, 56]) { ret(g, '#3f6ca8', x, 57, 14, 15); ret(g, '#ffe08a', x + 2, 59, 10, 11); ret(g, '#3f6ca8', x + 6, 59, 2, 11); ret(g, '#3f6ca8', x + 2, 64, 10, 1); ret(g, '#ff5d7a', x, 73, 14, 3); ret(g, '#4f9143', x, 75, 14, 2); }
+  return contornar(k);
+})();
+
+const PONTES = [[640, 692], [345, 418]];
+const trilha = y => y < 418 ? 120 : y < 640 ? 120 + 34 * Math.sin((y - 418) / 222 * 6.283) : y < 692 ? 120 : 120 + 30 * Math.sin((y - 692) / 458 * 6.283);
+const objs = [];
+const por = (img, x, y, raio = 0, luz = 0) => objs.push({ img, x, y, raio, luz });
+por(T.ipe, 182, 268, 13); por(T.banco, 48, 250, 20); por(T.vaso, 24, 322, 13); por(T.vaso, 214, 330, 13);
+por(T.poste, 78, 222, 6, 1); por(T.poste, 72, 436, 6, 1); por(T.poste, 168, 436, 6, 1);
+por(T.placa, 176, 474, 7);
+por(T.poste, 70, 628, 6, 1); por(T.poste, 172, 712, 6, 1); por(T.poste, 182, 900, 6, 1); por(T.poste, 146, 1062, 6, 1);
+por(T.casa, 46, 1046, 0);
+for (const [t, x, y] of [['verde', 26, 470], ['roxo', 214, 520], ['verde2', 32, 560], ['verde', 212, 626], ['verde2', 24, 770], ['verde', 212, 800], ['roxo', 40, 862], ['verde2', 220, 890], ['verde', 212, 1010], ['roxo', 30, 1140], ['verde', 214, 1110]]) por(T[t], x, y, 9);
+for (const [t, x, y] of [['arbr', 46, 482], ['arb', 200, 552], ['arba', 196, 640], ['arbr', 48, 716], ['arb', 24, 632], ['arba', 60, 880], ['arb', 190, 822], ['arbr', 214, 1030], ['arba', 184, 1124], ['arba', 160, 1076]]) por(T[t], x, y, 11);
+
+const [mundo, m] = nova(W, WH);
+(() => {
+  const serra = (cor, luz, base, amp, f) => {
+    for (let x = 0; x < W; x++) {
+      const y = Math.round(base - amp * (Math.sin(x * f + base) * .6 + Math.sin(x * f * 2.3 + 1) * .3 + Math.sin(x * f * 7) * .06));
+      ret(m, cor, x, y, 1, 220 - y); ret(m, luz, x, y, 1, 2); if ((x + y) % 3 === 0) ret(m, luz, x, y + 3, 1, 1);
+    }
+  };
+  serra('#9a78b8', '#c49ac8', 140, 20, .022); serra('#6f64a6', '#927fbe', 162, 13, .031); serra('#4a5a88', '#64789c', 182, 9, .045);
+  for (let i = 0; i < 26; i++) { const x = entre(0, W), y = entre(180, 194); ret(m, '#ffd98a', x, y, 1, 1); }
+  ret(m, '#c79a94', 0, 200, W, 146);
+  for (let y = 200, l = 0; y < 346; y += 18, l++) for (let x = -(l % 2) * 16; x < W; x += 32) {
+    const q = ['#d9aca0', '#cfa09a', '#e3b9a6', '#c69491'][Math.floor(rnd() * 4)];
+    ret(m, '#96687a', x, y, 32, 18); ret(m, q, x + 1, y + 1, 30, 16); ret(m, '#f0cdb8', x + 2, y + 1, 28, 1); ret(m, '#b38088', x + 2, y + 16, 28, 1);
+    for (let i = 0; i < 5; i++) ret(m, '#b98a8e', x + entre(3, 27), y + entre(4, 14), entre(1, 4) | 0, 1);
+  }
+  ret(m, '#f7e2c4', 0, 176, W, 5); ret(m, '#c99a90', 0, 181, W, 2); ret(m, CONTORNO, 0, 175, W, 1);
+  for (let x = 4; x < W; x += 11) { ret(m, CONTORNO, x - 1, 183, 7, 17); ret(m, '#ecd0b4', x, 183, 5, 17); ret(m, '#b98a8e', x + 3, 183, 2, 17); ret(m, '#f7e2c4', x - 1, 189, 7, 5); ret(m, '#c99a90', x + 4, 189, 2, 5); }
+  ret(m, '#ecd0b4', 0, 199, W, 4); ret(m, '#96687a', 0, 203, W, 2);
+  for (const x of [0, 113, 226]) { ret(m, CONTORNO, x - 1, 169, 16, 36); ret(m, '#ecd0b4', x, 170, 14, 34); ret(m, '#f7e2c4', x, 170, 14, 4); ret(m, '#b98a8e', x + 10, 174, 4, 30); }
+
+  const grama = m.createImageData(W, WH - 384);
+  for (let y = 384, i = 0; y < WH; y++) for (let x = 0; x < W; x++, i += 4) {
+    const n = Math.sin(x * .05 + y * .021) + Math.sin(x * .023 - y * .047 + 2) + ((x + y) % 2) * .22;
+    grama.data.set(n > .75 ? [169, 191, 76, 255] : n > -.55 ? [143, 174, 71, 255] : [119, 154, 68, 255], i);
+  }
+  m.putImageData(grama, 0, 384);
+  for (let i = 0; i < 1500; i++) { const x = entre(0, W), y = entre(388, WH), q = rnd() > .5 ? '#5f8540' : '#c4d264'; ret(m, q, x, y, 1, 3); ret(m, q, x + 2, y + 1, 1, 2); }
+  for (let y = 404; y < WH; y++) {
+    const cx = trilha(y), a = 17 + Math.sin(y * .21) * 2 + Math.sin(y * .53);
+    ret(m, '#5f7a3c', cx - a - 2, y, a * 2 + 4 | 0, 1); ret(m, '#c98a58', cx - a, y, a * 2 | 0, 1);
+    ret(m, '#e6b27a', cx - a + 3, y, a * 2 - 8 | 0, 1); ret(m, '#a86c4a', cx + a - 3, y, 2, 1);
+  }
+  for (let i = 0; i < 420; i++) { const y = entre(420, WH), x = trilha(y) + entre(-13, 13); ret(m, rnd() > .5 ? '#c98a58' : '#f5cd98', x, y, entre(1, 4) | 0, 1); }
+  for (let i = 0; i < 170; i++) {
+    const y = entre(430, WH - 6), x = entre(4, W - 6);
+    if (Math.abs(x - trilha(y)) < 24 || (y > 628 && y < 704)) continue;
+    const q = ['#fff6e0', '#ff7d9a', '#ffd84a', '#b9a0ff'][i % 4];
+    ret(m, '#5f8540', x + 1, y + 3, 1, 3); ret(m, q, x, y + 1, 3, 1); ret(m, q, x + 1, y, 1, 3); ret(m, '#d9862b', x + 1, y + 1);
+  }
+  for (let x = 0; x < W; x++) {
+    const o = Math.round(Math.sin(x * .06) * 4);
+    ret(m, '#6b4a3c', x, 640 + o, 1, 52); ret(m, '#a87a54', x, 640 + o, 1, 3); ret(m, '#3f8fb8', x, 647 + o, 1, 42); ret(m, '#2f6f9c', x, 647 + o, 1, 5);
+  }
+  for (let i = 0; i < 26; i++) { const x = entre(0, W), y = rnd() > .5 ? 644 : 689; const q = ['#8f7f8c', '#b8a5a8', '#75687a'][i % 3]; elipse(m, CONTORNO, x, y, 6, 4); elipse(m, q, x, y, 5, 3); ret(m, '#dccac4', x - 2, y - 2, 3, 1); }
+  ret(m, '#1f4f7599', 96, 690, 50, 8);
+  for (let x = 97; x < 143; x++) for (let y = 632; y < 700; y++) { const t = y % 8; ret(m, t === 7 ? '#5a2a26' : t === 0 ? '#f0ad68' : (x * 7 + y) % 19 === 0 ? '#a8602f' : '#cf8445', x, y); }
+  for (const x of [94, 142]) { ret(m, CONTORNO, x - 1, 624, 6, 78); ret(m, '#a8562f', x, 625, 4, 76); ret(m, '#e8954a', x, 625, 1, 76); for (const y of [622, 658, 694]) { ret(m, CONTORNO, x - 2, y - 1, 8, 11); ret(m, '#c46a35', x - 1, y, 6, 9); ret(m, '#ffb868', x - 1, y, 6, 2); } }
+
+  for (let y = 346, l = 0; y < 394; y += 12, l++) for (let x = -(l % 2) * 12; x < W; x += 24) { ret(m, '#4f3350', x, y, 24, 12); ret(m, ['#8f6478', '#9c7080', '#82586f'][Math.floor(rnd() * 3)], x + 1, y + 1, 22, 10); ret(m, '#b98a92', x + 2, y + 1, 20, 1); }
+  ret(m, '#f0cdb8', 0, 343, W, 4); ret(m, CONTORNO, 0, 347, W, 1);
+  for (let x = 0; x < W; x += 3) { if (Math.abs(x - 120) < 40) continue; const h = entre(3, 17) | 0; if (rnd() > .45) { ret(m, '#2f6b3f', x, 346, 3, h); ret(m, '#5a9a48', x, 346, 1, h); } ret(m, '#5f8540', x, 390, 2, 6); }
+  for (let i = 0; i < 9; i++) { const y = 344 + i * 8; ret(m, '#e9c2ae', 92, y, 56, 5); ret(m, '#fbe3cc', 92, y, 56, 1); ret(m, '#8c5f74', 92, y + 5, 56, 3); }
+  for (const x of [82, 148]) { ret(m, CONTORNO, x - 1, 339, 12, 82); ret(m, '#d9aca0', x, 340, 10, 80); ret(m, '#f3d4c0', x, 340, 3, 80); for (const y of [336, 408]) { ret(m, CONTORNO, x - 3, y - 1, 16, 15); ret(m, '#ecd0b4', x - 2, y, 14, 13); ret(m, '#fff0d8', x - 2, y, 14, 3); } }
+  for (let i = 0; i < 130; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()); const x = 182 + Math.cos(a) * r * 56, y = 276 + Math.sin(a) * r * 26; if (y > 208 && y < 342) { ret(m, i % 3 ? '#ffc928' : '#ffec7a', x, y, 2, 1); } }
+})();
+
+const CEUS = [
+  [[110, 190, 235], [170, 220, 240], [255, 236, 200]],
+  [[120, 84, 170], [240, 120, 130], [255, 200, 120]],
+  [[70, 74, 170], [100, 95, 200], [170, 130, 210]]
+];
+const TONS = [[255, 250, 236], [255, 196, 170], [128, 124, 200]];
+const mist = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const naHora = (l, t) => t < .5 ? [0, 1, t * 2] : [1, 2, t * 2 - 1];
+const css = v => `rgb(${v.map(Math.round)})`;
+const estrelas = Array.from({ length: 60 }, () => [entre(0, W), entre(2, 118), rnd() * 6]);
+
+const CORACAO_IMG = (() => { const [k, g] = nova(12, 10); coracao(g, 2, 2); return contornar(k, '#fff6df'); })();
+const brilhos = {};
+const imgBrilho = r => brilhos[r] || (brilhos[r] = (() => {
+  const [k, g] = nova(r * 2 + 2, r * 2 + 2); g.globalCompositeOperation = 'lighter';
+  for (const [e, a] of [[1, .1], [.72, .12], [.46, .15], [.22, .2]]) { g.globalAlpha = a; elipse(g, '#ffb055', r + 1, r + 1, r * e, r * e); }
+  return k;
+})());
+const [ceuImg, cg] = nova(W, 200);
+let ceuHora = -1;
+const fioY = x => 158 + Math.sin(x / 8 * Math.PI * 4) ** 2 * 9;
+const [fio, fg] = nova(W, 20);
+for (let x = 0; x < W; x++) ret(fg, '#4a2a4a', x, fioY((x - 12) / 27) - 157);
+const lembr = [[930, 0], [712, 1], [530, 2]].map(([y, i]) => ({ x: trilha(y), y, i, pego: false }));
+let estado, p, cao, alvo, t = 0, rel = 0, hora = .5, horaAlvo = .5, cam = 0, camDe = 0, ele, parts = [], fogos = [], marcado = 0;
+const teclas = new Set();
+function zerar() {
+  p = { x: trilha(1096), y: 1096, dir: 'cima', flip: false, passo: 0 };
+  cao = { x: 96, y: 1110, flip: false, passo: 0 };
+  ele = { dir: 'cima', flip: false }; alvo = null; parts = []; fogos = [];
+  lembr.forEach(l => l.pego = false); placar();
+}
+const mudar = e => { estado = e; rel = 0; marcado = 0; };
+const ver = (id, s) => $(id).classList.toggle('some', !s);
+
+function placar() {
+  const g = $('placar').getContext('2d'); g.clearRect(0, 0, 42, 12);
+  lembr.forEach((l, i) => { const [k, q] = nova(12, 10); coracao(q, 2, 2, l.pego ? '#e8304f' : '#75506a', l.pego ? '#ffb3ba' : '#75506a'); g.drawImage(contornar(k, '#fff6df'), i * 14, 1); });
+}
+function livre(x, y) {
+  if (y < 214 || y > WH - 12 || x < 14 || x > W - 14) return false;
+  if (y > PONTES[1][0] - 2 && y < PONTES[1][1]) { if (Math.abs(x - 120) > 20) return false; }
+  if (y > PONTES[0][0] - 6 && y < PONTES[0][1] + 2) { if (Math.abs(x - 120) > 16) return false; }
+  if (x < 92 && y > 1010 && y < 1052) return false;
+  return !objs.some(o => o.raio && Math.abs(x - o.x) < o.raio + 5 && y - o.y > -7 && y - o.y < 6);
+}
+function andar(dx, dy, v) {
+  const d = Math.hypot(dx, dy); if (d < 1) return false;
+  const vx = dx / d * v, vy = dy / d * v, x0 = p.x, y0 = p.y;
+  if (livre(p.x + vx, p.y)) p.x += vx;
+  if (livre(p.x, p.y + vy)) p.y += vy;
+  else if (Math.abs(vy) > .1) {
+    const passagem = PONTES.some(([a, b]) => p.y > a - 26 && p.y < b + 26);
+    const lado = Math.sign((passagem ? 120 : trilha(p.y)) - p.x);
+    if (livre(p.x + lado * v, p.y)) p.x += lado * v;
+  }
+  if (Math.abs(vy) > Math.abs(vx) * .8) p.dir = vy < 0 ? 'cima' : 'baixo'; else { p.dir = 'lado'; p.flip = vx < 0; }
+  const foi = Math.hypot(p.x - x0, p.y - y0); p.passo += foi / 7;
+  return foi > .05;
+}
+
+function atualizar(dt) {
+  t += dt; rel += dt;
+  hora += (horaAlvo - hora) * Math.min(1, dt * .9);
+  const v = 62 * dt;
+  if (estado === 'pan') {
+    const k = Math.min(1, rel / 2.8), s = k * k * (3 - 2 * k);
+    cam = (WH - H) * s; if (k === 1) mudar('andar');
+  } else if (estado === 'andar') {
+    let dx = 0, dy = 0;
+    if (teclas.has('ArrowLeft') || teclas.has('a')) dx--; if (teclas.has('ArrowRight') || teclas.has('d')) dx++;
+    if (teclas.has('ArrowUp') || teclas.has('w')) dy--; if (teclas.has('ArrowDown') || teclas.has('s')) dy++;
+    if (dx || dy) { alvo = null; if (!andar(dx * 9, dy * 9, v)) p.passo = 0; }
+    else if (alvo) { if (Math.hypot(alvo.x - p.x, alvo.y - p.y) < 3 || !andar(alvo.x - p.x, alvo.y - p.y, v)) { alvo = null; p.passo = 0; } }
+    else p.passo = 0;
+    horaAlvo = lim((1096 - p.y) / 830, 0, 1) * .55;
+    for (const l of lembr) if (!l.pego && Math.hypot(l.x - p.x, l.y - p.y) < 34) {
+      l.pego = true; placar(); alvo = null; p.passo = 0; bip([660, 880, 1175]);
+      for (let i = 0; i < 10; i++) soltar(l.x, l.y - 12, 1);
+      $('ft').textContent = CONFIG.lembrancas[l.i][0]; $('fp').textContent = CONFIG.lembrancas[l.i][1]; ver('fala', 1); mudar('fala');
+    }
+    if (p.y < 326) { mudar('encontro'); p.passo = 0; p.dir = 'cima'; bip([880, 1320]); }
+  } else if (estado === 'encontro') {
+    if (rel > 1.3) ele.dir = 'baixo';
+    if (rel > 1.4 && !marcado) { marcado = 1; bip([784, 988, 1175, 1568]); for (let i = 0; i < 8; i++) soltar(120, 230, 1); }
+    if (rel > 2.3) {
+      const dx = 120 - p.x, dy = 272 - p.y, d = Math.hypot(dx, dy);
+      if (d > 2) { const a = Math.min(d, v * 1.4); p.x += dx / d * a; p.y += dy / d * a; p.passo += a / 7; p.dir = 'cima'; }
+      else { mudar('abraco'); horaAlvo = 1; if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { tela.style.transformOrigin = `50% ${(245 - cam) / H * 100}%`; tela.style.transform = 'scale(1.55)'; } }
+    }
+  } else if (estado === 'abraco') {
+    if (Math.random() < dt * 5) soltar(120 + (Math.random() - .5) * 26, 232, 0);
+    if (rel > 3.6) tela.style.transform = '';
+    if (rel > 4 && Math.random() < dt * 1.5) fogo();
+    if (rel > 7 && !marcado) { marcado = 1; ver('cartao', 1); bip([523, 659, 784, 1047]); }
+  }
+  if (estado !== 'titulo') {
+    const dx = p.x - cao.x + (estado === 'abraco' ? -40 : p.flip ? 20 : -20), dy = p.y + 7 - cao.y + (estado === 'abraco' ? 14 : 0), d = Math.hypot(dx, dy);
+    if (d > 9 || (cao.anda && d > 3)) { const a = Math.min(d, 70 * dt); cao.x += dx / d * a; cao.y += dy / d * a; cao.passo += a / 5; cao.anda = true; if (Math.abs(dx) > 2) cao.flip = dx < 0; } else cao.anda = false;
+    const noCaminho = PONTES.some(([a, b]) => cao.y > a - 4 && cao.y < b + 4); if (noCaminho) cao.x = lim(cao.x, 104, 136);
+  }
+  if (!['titulo', 'pan'].includes(estado)) cam += (lim(p.y - H * .6, 0, WH - H) - cam) * Math.min(1, dt * 5);
+  if (cam < 260 && Math.random() < dt * 5) parts.push({ x: 140 + Math.random() * 90, y: 170 + Math.random() * 40, vx: -9 - Math.random() * 9, vy: 14 + Math.random() * 8, v: 6, tipo: 'petala' });
+  parts = parts.filter(q => (q.v -= dt) > 0);
+  for (const q of parts) { q.x += (q.vx + (q.tipo === 'petala' ? Math.sin(t * 3 + q.y * .1) * 9 : 0)) * dt; q.y += q.vy * dt; }
+  fogos = fogos.filter(q => (q.v -= dt) > 0);
+  for (const q of fogos) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 1 - dt * 1.3; q.vy = q.vy * (1 - dt * 1.3) + 7 * dt; }
+}
+const soltar = (x, y, forte) => parts.push({ x, y, vx: (Math.random() - .5) * (forte ? 70 : 12), vy: -16 - Math.random() * (forte ? 34 : 10), v: 1.4 + Math.random(), tipo: 'coracao' });
+function fogo() {
+  const x = 30 + Math.random() * 120, y = 30 + Math.random() * 60, cor = ['#ff6b88', '#ffe07a', '#8fe8ff', '#ffb0e8'][Math.random() * 4 | 0];
+  for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283; fogos.push({ x, y, vx: 16 * Math.sin(a) ** 3 * 2.3, vy: -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 2.3, v: 1.7 + Math.random() * .7, cor }); }
+}
+
+const sombra = (x, y, r) => { c.globalAlpha = .28; elipse(c, '#2a1038', x, y, r, Math.max(2, r * .3)); c.globalAlpha = 1; };
+const figura = (img, x, y, flip) => {
+  c.save(); c.translate(Math.round(x), Math.round(y)); if (flip) c.scale(-1, 1); c.drawImage(img, -(img.width >> 1), -img.height + 3); c.restore();
+};
+const balao = (x, y, txt) => {
+  x = Math.round(x); y = Math.round(y + Math.sin(t * 6)); elipse(c, CONTORNO, x, y, 10, 9); ret(c, CONTORNO, x - 2, y + 7, 5, 5); elipse(c, '#fff6df', x, y, 9, 8); ret(c, '#fff6df', x - 1, y + 7, 3, 3);
+  if (txt === '!') { ret(c, '#d92f4c', x - 1, y - 5, 3, 6); ret(c, '#d92f4c', x - 1, y + 3, 3, 2); } else coracao(c, x - 3, y - 3);
+};
+function desenhar() {
+  const [i, j, k] = naHora(0, hora), noite = lim((hora - .3) / .5, 0, 1), Y = -Math.round(cam);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
+  if (Y > -200) {
+    const ceu = CEUS[i].map((v, n) => mist(v, CEUS[j][n], k)), N = 14;
+    if (Math.abs(hora - ceuHora) > .004) {
+      ceuHora = hora;
+      for (let n = 0; n < N; n++) { const q = n / (N - 1) * 2, a = Math.min(1, q | 0); ret(cg, css(mist(ceu[a], ceu[a + 1], q - a)), 0, n * 14, W, 14); if (n) for (let x = 0; x < W; x += 2) cg.fillRect(x, n * 14 - 1, 1, 1); }
+    }
+    c.drawImage(ceuImg, 0, Y);
+    const sol = 60 + hora * 150; if (hora < .9) { elipse(c, '#ffe9a8', 62, Y + sol, 15, 15); elipse(c, '#fffbe0', 62, Y + sol, 12, 12); }
+    c.globalAlpha = .75; for (const [x, y, w] of [[20, 44, 46], [130, 26, 60], [70, 84, 54], [190, 100, 40]]) { const X = Math.round((x + t * 2) % (W + 80)) - 60; for (const [a, b, l] of [[8, 0, .5], [3, 3, .8], [0, 6, 1]]) ret(c, css(mist(ceu[2], [255, 240, 235], .55)), X + a, Y + y + b, w * l | 0, 3); } c.globalAlpha = 1;
+  }
+  c.drawImage(mundo, 0, Y);
+  c.fillStyle = '#a8def0'; for (let n = 0; n < 22; n++) { const x = (n * 37 + t * 14) % (W + 20) - 10, y = 654 + (n * 13) % 30; if (x < 88 || x > 148) c.fillRect(Math.round(x), Y + y, 5 + n % 5, 1); }
+  const lista = objs.filter(o => o.y + Y > -10 && o.y + Y < H + 110).map(o => ({ y: o.y, f: () => { sombra(o.x, o.y + Y, o.img.width * .3); figura(o.img, o.x, o.y + Y); } }));
+  for (const l of lembr) if (!l.pego) lista.push({ y: l.y, f: () => { sombra(l.x, l.y + Y, 6); c.drawImage(CORACAO_IMG, 0, 0, 12, 10, Math.round(l.x) - 12, Math.round(l.y + Y - 28 + Math.sin(t * 3) * 3), 24, 20); } });
+  if (estado !== 'abraco') {
+    lista.push({ y: 262, f: () => { sombra(120, 262 + Y, 9); figura(ELE[ele.dir][0], 120, 262 + Y); if (estado === 'encontro' && rel > 1.4) balao(120, 204 + Y, 'c'); } });
+    lista.push({ y: p.y, f: () => { sombra(p.x, p.y + Y, 9); figura(ELA[p.dir][Math.floor(p.passo) % 4], p.x, p.y + Y, p.dir === 'lado' && p.flip); if (estado === 'encontro' && rel < 1.3) balao(p.x, p.y - 58 + Y, '!'); } });
+  } else lista.push({ y: 268, f: () => { sombra(120, 268 + Y, 16); figura(ABRACO, 120 + Math.round(Math.sin(t * 1.6)), 268 + Y); } });
+  lista.push({ y: cao.y, f: () => { sombra(cao.x, cao.y + Y, 8); figura(CAO[cao.anda ? Math.floor(cao.passo) % 2 : Math.floor(t * 3) % 2 && estado === 'abraco' ? 1 : 0], cao.x, cao.y + Y, cao.flip); } });
+  lista.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  for (const q of parts) if (q.tipo === 'petala') ret(c, '#ffd84a', q.x, q.y + Y, 2, Math.sin(t * 5 + q.x) > 0 ? 2 : 1);
+  c.globalCompositeOperation = 'multiply'; ret(c, css(mist(TONS[i], TONS[j], k)), 0, 0, W, H);
+  c.globalCompositeOperation = 'lighter';
+  if (noite > 0) {
+    const brilho = (x, y, r, f = 1) => { if (y < -r || y > H + r) return; r = Math.round(r); c.globalAlpha = noite * f; c.drawImage(imgBrilho(r), Math.round(x) - r - 1, Math.round(y) - r - 1); c.globalAlpha = 1; };
+    for (const o of objs) if (o.luz) brilho(o.x, o.y - 42 + Y, 46 + Math.sin(t * 5 + o.y) * 1.5);
+    brilho(182, 192 + Y, 74, .55); brilho(120, 246 + Y, 50, .3); brilho(26, 1005 + Y, 20); brilho(67, 1005 + Y, 20);
+    for (let n = 0; n < 9; n++) brilho(12 + n * 27, Y + 158 + Math.sin(n / 8 * Math.PI * 4) ** 2 * 9, 11, .8);
+  }
+  c.globalCompositeOperation = 'source-over';
+  if (Y > -200) {
+    c.drawImage(fio, 0, 155 + Y);
+    for (let n = 0; n < 9; n++) { const x = 12 + n * 27, y = 158 + Math.sin(n / 8 * Math.PI * 4) ** 2 * 9 + Y; ret(c, CONTORNO, x - 1, y - 3, 3, 2); ret(c, noite > .3 ? '#fff0b0' : '#e8d8c0', x - 1, y - 1, 3, 3); }
+    c.globalAlpha = lim((hora - .7) * 4, 0, 1);
+    for (const [x, y, f] of estrelas) if (Math.hypot((x - 182) / 54, (y - 180) / 48) > 1.05 && Math.sin(t * 2 + f) > -.6) ret(c, '#fff6df', x, y + Y);
+    elipse(c, '#fff3cf', 54, 42 + Y, 13, 13); elipse(c, '#e8d3ae', 58, 38 + Y, 3, 3); elipse(c, '#e8d3ae', 50, 48 + Y, 4, 3);
+    c.globalAlpha = 1;
+  }
+  if (noite > .4) for (let n = 0; n < 34; n++) { const x = (n * 53 + Math.sin(t * .5 + n) * 14 + W) % W, y = 400 + (n * 97) % 740 + Math.cos(t * .7 + n * 2) * 8 + Y; if (Math.sin(t * 2.2 + n * 1.7) > .1) ret(c, '#e8ff8a', x, y, 2, 2); }
+  for (const q of parts) if (q.tipo === 'coracao') { c.globalAlpha = Math.min(1, q.v * 2); coracao(c, Math.round(q.x) - 3, Math.round(q.y + Y), '#ff4d6a', '#ffd0d6'); }
+  for (const q of fogos) { c.globalAlpha = Math.min(1, q.v); ret(c, q.cor, q.x, q.y + Y, 2, 2); }
+  c.globalAlpha = 1;
+  if (alvo && estado === 'andar') coracao(c, Math.round(alvo.x) - 3, Math.round(alvo.y + Y - 3 + Math.sin(t * 8)), '#fff6df', '#ffffff');
+}
+
+let ac, som = true, prox = 0, nota = 0, vol;
+const MEL = [64, 67, 72, 71, 67, 0, 64, 67, 69, 72, 76, 74, 72, 0, 69, 0, 65, 69, 72, 77, 76, 0, 72, 69, 67, 71, 74, 72, 71, 67, 0, 0];
+const BAI = [48, 55, 64, 55, 45, 52, 60, 52, 41, 48, 57, 48, 43, 50, 59, 50];
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+function tocar(f, q, d, tipo, g) {
+  const o = ac.createOscillator(), a = ac.createGain(); o.type = tipo; o.frequency.value = f;
+  a.gain.setValueAtTime(0, q); a.gain.linearRampToValueAtTime(g, q + .015); a.gain.exponentialRampToValueAtTime(.0001, q + d);
+  o.connect(a).connect(vol); o.start(q); o.stop(q + d);
+}
+function musica() {
+  if (!ac || ac.state !== 'running') return;
+  if (prox < ac.currentTime) prox = ac.currentTime + .05;
+  while (prox < ac.currentTime + .3) {
+    const n = MEL[nota % 32]; if (n) tocar(hz(n), prox, .5, 'square', .035);
+    tocar(hz(BAI[(nota >> 1) % 16]), prox, .34, 'triangle', nota % 2 ? .04 : .1); prox += .27; nota++;
+  }
+}
+const bip = l => { if (ac) l.forEach((f, i) => tocar(f, ac.currentTime + i * .08, .22, 'square', .06)); };
+setInterval(musica, 100);
+
+let digita;
+function abrirCarta() {
+  ver('cartao', 0); ver('carta', 1); mudar('carta'); horaAlvo = 1;
+  const alvoT = $('texto'), txt = CONFIG.carta + '\n\n' + CONFIG.ele; let n = 0;
+  alvoT.innerHTML = '<b></b><span></span>'; alvoT.firstChild.textContent = CONFIG.ela + ',\n\n';
+  clearInterval(digita);
+  digita = setInterval(() => { alvoT.lastChild.textContent = txt.slice(0, ++n); alvoT.scrollTop = 9999; if (n >= txt.length) clearInterval(digita); }, 38);
+  alvoT.onclick = () => { clearInterval(digita); alvoT.lastChild.textContent = txt; };
+}
+$('jogar').onclick = () => {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (!vol) { vol = ac.createGain(); vol.connect(ac.destination); } ac.resume().catch(() => {}); } catch (e) { ac = null; }
+  ver('inicio', 0); ver('topo', 1); zerar(); horaAlvo = 0; mudar('pan');
+};
+$('som').onclick = () => { som = !som; if (vol) vol.gain.value = som ? 1 : 0; $('som').textContent = som ? 'Som: ligado' : 'Som: desligado'; };
+const fechar = () => { if (estado === 'fala' && rel > .4) { ver('fala', 0); mudar('andar'); } };
+$('abrir').onclick = abrirCarta;
+$('denovo').onclick = () => { clearInterval(digita); ver('carta', 0); zerar(); horaAlvo = 0; mudar('pan'); };
+
+const mirar = e => { const r = tela.getBoundingClientRect(); alvo = { x: lim((e.clientX - r.left) / r.width * W, 14, W - 14), y: (e.clientY - r.top) / r.height * H + cam }; };
+let segura = null;
+tela.addEventListener('pointerdown', e => { if (estado === 'fala') return fechar(); if (estado === 'andar') { segura = e; mirar(e); } });
+addEventListener('pointermove', e => { if (segura) segura = e; });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => segura = null);
+$('fala').onclick = fechar;
+addEventListener('keydown', e => {
+  const q = e.key.length === 1 ? e.key.toLowerCase() : e.key; teclas.add(q);
+  if (q.startsWith('Arrow')) e.preventDefault();
+  if ((q === 'Enter' || q === ' ') && estado === 'fala') { e.preventDefault(); fechar(); }
+});
+addEventListener('keyup', e => teclas.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+addEventListener('blur', () => { teclas.clear(); segura = null; });
+
+function medir() {
+  const r = $('palco').getBoundingClientRect(); H = lim(Math.round(W * r.height / Math.max(1, r.width)), 200, 640); tela.width = W; tela.height = H;
+}
+addEventListener('resize', medir);
+$('sub').textContent = `${CONFIG.ele} marcou um encontro com ${CONFIG.ela}`;
+$('para').textContent = 'Para ' + CONFIG.ela;
+(() => { const g = $('env').getContext('2d'); ret(g, CONTORNO, 1, 3, 30, 21); ret(g, '#ffe3b0', 2, 4, 28, 19); for (let i = 0; i < 12; i++) { ret(g, '#c98a58', 3 + i, 5 + i * .8, 2, 1); ret(g, '#c98a58', 27 - i, 5 + i * .8, 2, 1); } coracao(g, 12, 11); })();
+medir(); zerar(); mudar('titulo'); p.y = 1096;
+$('jogar').hidden = false; $('aviso').textContent = 'Toque onde ela deve ir, ou use as setas';
+let antes = 0;
+requestAnimationFrame(function quadro(a) {
+  const dt = Math.min(.05, (a - antes) / 1000); antes = a;
+  if (segura && estado === 'andar') mirar(segura);
+  atualizar(dt); desenhar(); requestAnimationFrame(quadro);
+});
+</script>
+</body></html>
