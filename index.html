@@ -962,7 +962,7 @@ function cenaCarro(dt) {
   if (faseC === 0) { vis.ele = true; if (irEle(92, CARRO_INI - 14, 46 * dt)) { virar(ele, 'lado'); if (rel > 1) { vis.ele = false; bip([196, 147]); passar(); } } }
   else if (faseC === 1) {
     if (rel < .7) return; umaVez(() => { $('lugar').textContent = CONFIG.rua || 'A rua dos buracos'; lugarAte = t + 3; bip([98, 123, 147]); });
-    if (carro.y < 5330 && carro.y > 5215) dizer('Eita, quanto buraco!', carro.x, alto); else dizer(null);
+    if (carro.y < 5330 && carro.y > 5215) dizer('Quanto buraco!', carro.x, alto); else dizer(null);
     if (dirigir(PORTAO + 26, 74, dt)) { dizer(null); passar(); }
   } else if (faseC === 2) { umaVez(() => { dizer('BIP BIP!', carro.x, alto); bip([440, 440, 0.01, 440, 440]); }); if (rel > 1.2) { abre = Math.min(1, abre + dt * 1.1); dizer(null); } if (abre === 1 && rel > 2) { p.x = 214; p.y = PORTAO - 8; abre = 1; vis.ela = true; virar(p, 'baixo'); passar(); } }
   else if (faseC === 3) {
