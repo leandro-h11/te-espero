@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<title>Te espero no ipê</title>
-<meta name="claude:search" content="Joguinho romântico em pixel art, jogável no celular e no computador. A personagem caminha por uma trilha com um cachorro caramelo, recolhe três lembranças e encontra o namorado debaixo de um ipê amarelo. Os dois se abraçam, anoitece com fogos e uma carta se abre.">
+<title>Te espero lá em cima</title>
+<meta name="claude:search" content="Joguinho romântico em pixel art para celular. A personagem caminha pela cidade, recolhe corações que abrem fotos do casal, foge de um gato até o cachorro Ares aparecer para salvar e encontra o namorado num restaurante no alto, com a vista da cidade acesa. Termina com um abraço, fogos e uma carta.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
@@ -20,12 +20,17 @@ button:focus-visible{outline:3px solid #ffd84a;outline-offset:3px}
 h1{margin:0;font-size:clamp(38px,11vmin,58px);line-height:1;color:#fff6df;text-shadow:3px 0 #5b1f45,-3px 0 #5b1f45,0 3px #5b1f45,0 -3px #5b1f45,0 7px #5b1f45}
 #inicio p{margin:14px 0 0;color:#fff;font-size:17px;text-shadow:0 2px #3a1c33,2px 0 #3a1c33,-2px 0 #3a1c33}
 #topo{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
-#placar{height:36px;image-rendering:pixelated}
+#placar{height:28px;image-rendering:pixelated}
 #som{pointer-events:auto;min-height:44px;font-size:15px;padding:0 12px;background:#3a1c33;box-shadow:none;border-color:#fff6df}
 .papel{background:#fff3da;border:4px solid #3a1c33;box-shadow:inset 0 0 0 4px #e9b872,0 8px 0 #3a1c3366}
-#fala{position:absolute;left:14px;right:14px;bottom:22px;padding:18px 20px 16px;cursor:pointer}
+#fala{position:absolute;inset:0;display:grid;place-items:center;background:#2b1433b8;cursor:pointer}
+#polaroid{width:80%;padding:14px 14px 12px;transform:rotate(-2.5deg)}
+#polaroid img,#polaroid canvas{display:block;width:100%;max-height:58vh;object-fit:cover;aspect-ratio:3/4;border:3px solid #3a1c33;image-rendering:auto}
+#polaroid canvas{image-rendering:pixelated}
+#grito{position:absolute;transform:translate(-50%,-100%);padding:6px 12px;font-weight:700;font-size:22px;line-height:1.1;white-space:nowrap;pointer-events:none}
+#casal{display:block;width:min(74%,300px);margin:0 auto 14px;image-rendering:pixelated}
 #fala b,#texto b{color:#b3203f;font-weight:700}
-#fala p{margin:4px 0 0}
+#fala b{display:block;margin-top:8px}#fala p{margin:2px 0 0}#fala b:empty,#fala p:empty{display:none}
 #fala small{display:block;text-align:right;font-size:14px;color:#8a4a55}
 #cartao{position:absolute;left:8%;right:8%;top:7%;padding:22px 20px 24px;text-align:center}
 #cartao canvas{margin:0 auto;width:96px;image-rendering:pixelated;animation:pulo 1s steps(4) infinite alternate}
@@ -37,9 +42,10 @@ h1{margin:0;font-size:clamp(38px,11vmin,58px);line-height:1;color:#fff6df;text-s
 </style></head><body>
 <main id="palco">
 <canvas id="tela"></canvas>
-<div id="topo" class="some"><canvas id="placar" width="42" height="12" aria-label="Lembranças encontradas"></canvas><button id="som">Som: ligado</button></div>
-<section id="inicio"><div><h1>Te espero<br>no ipê</h1><p id="sub"></p></div><div><button id="jogar" hidden>Começar</button><p id="aviso">Se o botão Começar não aparecer, este arquivo está aberto numa prévia que não roda jogos. Abra pelo link, no Safari ou no Chrome.</p></div></section>
-<section id="fala" class="papel some" aria-live="polite"><b id="ft"></b><p id="fp"></p><small>toque para continuar</small></section>
+<div id="topo" class="some"><canvas id="placar" width="84" height="12" aria-label="Lembranças encontradas"></canvas><button id="som">Som</button></div>
+<section id="inicio"><div><h1>Te espero<br>lá em cima</h1><p id="sub"></p></div><div><canvas id="casal" width="150" height="66" aria-label="Retrato do casal"></canvas><button id="jogar" hidden>Começar</button><p id="aviso">Se o botão Começar não aparecer, este arquivo está aberto numa prévia que não roda jogos. Abra pelo link, no Safari ou no Chrome.</p></div></section>
+<div id="grito" class="papel some"></div>
+<section id="fala" class="some" aria-live="polite"><div id="polaroid" class="papel"><div id="quadro"></div><b id="ft"></b><p id="fp"></p><small>toque para continuar</small></div></section>
 <section id="cartao" class="papel some"><canvas id="env" width="32" height="26"></canvas><h2 id="para"></h2><button id="abrir">Abrir a carta</button></section>
 <section id="carta" class="papel some"><p id="texto"></p><button id="denovo">Jogar de novo</button></section>
 </main>
@@ -48,22 +54,25 @@ addEventListener('error', e => { document.getElementById('aviso').textContent = 
 </script>
 <script>
 const CONFIG = {
-  ela: 'Lia',
-  ele: 'Téo',
-  lembrancas: [
-    ['O primeiro oi', 'Aquele dia em que a conversa era para durar cinco minutos e durou a noite toda.'],
-    ['A chuva', 'A gente sem guarda-chuva, rindo no meio da rua.'],
-    ['O plano', 'Você disse "um dia a gente vê o ipê florido lá de cima". Hoje é o dia.']
+  sub: 'Um encontro no alto da cidade',
+  para: 'Para você',
+  fotos: [
+    { img: '', titulo: '', texto: '' },
+    { img: '', titulo: '', texto: '' },
+    { img: '', titulo: '', texto: '' },
+    { img: '', titulo: '', texto: '' },
+    { img: '', titulo: '', texto: '' },
+    { img: '', titulo: '', texto: '' }
   ],
-  carta: 'Eu cheguei mais cedo só para ver você subindo a escada.\n\nO ipê floresce por poucos dias no ano, e eu queria que um deles fosse nosso.\n\nObrigado por cada caminho que você fez comigo até aqui. O próximo a gente escolhe junto.',
-  cores: {
-    ela: { pele: '#e8a878', cabelo: '#7a3b28', brilho: '#a85c38', roupa: '#e8505b', sombra: '#b02f48', detalhe: '#ffd84a', bota: '#6b3526' },
-    ele: { pele: '#d99a6c', cabelo: '#2c1a22', brilho: '#543040', roupa: '#2f7f8c', sombra: '#1f5a6b', detalhe: '#fff0d0', bota: '#4a2a26' }
-  }
+  chamado: 'ARES!',
+  elogio: 'Bom garoto, Ares!',
+  saudacao: 'Oi, meu amor',
+  carta: 'Aqui vai entrar a sua carta para ela.',
+  assinatura: ''
 };
 
 const $ = id => document.getElementById(id);
-const W = 240, WH = 1150, CONTORNO = '#2e1426';
+const W = 240, WH = 1500, INICIO = 1446, CONTORNO = '#2e1426';
 let H = 480, semente = 7;
 const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
 const entre = (a, b) => a + rnd() * (b - a);
@@ -94,89 +103,290 @@ const coracao = (g, x, y, cor = '#e8304f', luz = '#ffb3ba') => CORACAO.forEach((
   if (p !== '.') ret(g, p === 'o' ? luz : cor, x + i, y + j);
 }));
 
-function pessoa(o, menina, dir, f) {
-  const [k, g] = nova(34, 50), dy = f % 2, l1 = f === 1 ? 2 : 0, l2 = f === 3 ? 2 : 0;
-  const lado = dir === 'lado', costas = dir === 'cima', b = 1 - dy;
-  const mecha = (x, y, h) => ret(g, o.brilho, x, y + b, 1, h);
-  if (menina && !costas) {
-    if (lado) { elipse(g, o.cabelo, 12, 20 + b, 6, 12); mecha(8, 16, 11); mecha(11, 20, 9); }
-    else { elipse(g, o.cabelo, 17, 19 + b, 12, 13); mecha(6, 18, 9); mecha(28, 18, 9); }
+const PELE_ELA = { p: '#dc9f74', s: '#b97850', l: '#efbd92' }, PELE_ELE = { p: '#eab08c', s: '#c98866', l: '#f8cdae' };
+const CAB_ELA = { p: '#4a2a20', s: '#301a18', m: '#7d4c2c', l: '#c98f4c' }, CAB_ELE = { p: '#9c7040', s: '#6f4b2b', m: '#b98a52', l: '#d9ae6c' };
+const VEST = { p: '#8a4a2c', s: '#64321f', l: '#aa643e' }, POLO = { p: '#32303d', s: '#201e29', l: '#565367', b: '#716d85' }, CALCA = { p: '#7fa8d2', s: '#5680ae', l: '#b4d2ec' };
+const ONDAS = [[12, 4, 'm'], [17, 2, 'l'], [22, 3, 'm'], [14, 7, 'l'], [19, 6, 's'], [24, 7, 'l'], [11, 9, 's'], [17, 10, 'm'], [22, 10, 's']];
+const BARBA = '#a87048';
+
+function ela(dir, f) {
+  const [k, g] = nova(38, 56), b = f % 2 ? 0 : 1, lado = dir === 'lado', costas = dir === 'cima';
+  const l1 = f === 1 ? 2 : 0, l2 = f === 3 ? 2 : 0;
+  if (!costas) {
+    if (lado) { elipse(g, CAB_ELA.p, 14, 16 + b, 8, 12); ret(g, CAB_ELA.p, 7, 16 + b, 9, 22); ret(g, CAB_ELA.p, 8, 38 + b, 6, 3); }
+    else { elipse(g, CAB_ELA.p, 19, 15 + b, 12, 12); ret(g, CAB_ELA.p, 7, 16 + b, 24, 21); ret(g, CAB_ELA.p, 8, 37 + b, 7, 4); ret(g, CAB_ELA.p, 25, 37 + b, 4, 2); }
   }
-  const pe = (x, l) => {
-    ret(g, menina ? o.pele : '#3d3350', x, 36 - l, 4, 8);
-    ret(g, o.bota, x, 42 - l, lado ? 5 : 4, 4);
-  };
-  if (lado) { pe(15 - l1, l1); pe(15 + l2, l2); } else { pe(12, l1); pe(18, l2); }
-  for (let y = 24; y < 38; y++) {
-    if (!menina && y > 36) break;
-    let m = menina ? (y < 30 ? 5 : 5 + Math.round((y - 29) * .5)) : 6;
-    if (lado) m -= 1;
-    ret(g, o.roupa, 17 - m, y + b, m * 2, 1);
-    ret(g, o.sombra, 17 + m - 3, y + b, 3, 1);
+  const pe = (x, l) => { ret(g, PELE_ELA.p, x, 47 - l, 3, 4); ret(g, '#1e1820', x, 50 - l, lado ? 5 : 4, 2); ret(g, '#1e1820', x, 52 - l, 1, 1); };
+  if (lado) { pe(16 - l1, l1); pe(19 + l2, l2); } else { pe(14, l1); pe(20, l2); }
+  for (let y = 26; y < 48; y++) {
+    const m = (y < 32 ? 5 : y < 35 ? 4 : 5 + Math.floor((y - 34) * .28)) - (lado ? 1 : 0);
+    if (y < 28 && !costas) { ret(g, PELE_ELA.p, 19 - m, y + b, m * 2, 1); continue; }
+    ret(g, VEST.p, 19 - m, y + b, m * 2, 1); ret(g, VEST.s, 19 + m - 2, y + b, 2, 1); ret(g, VEST.l, 19 - m + 1, y + b, 1, 1);
   }
-  if (menina) { ret(g, o.detalhe, 12, 29 + b, 10, 1); ret(g, o.sombra, 11, 37, 13, 1); }
-  else { ret(g, '#4a2a26', 11, 34 + b, 12, 2); if (!costas) ret(g, o.detalhe, lado ? 19 : 14, 24 + b, lado ? 3 : 6, 2); }
-  const braco = (x, s) => { ret(g, o.roupa, x, 25 + b + s, 3, 6); ret(g, o.pele, x, 31 + b + s, 3, 3); };
+  ret(g, VEST.s, 17, 39, 1, 8); ret(g, VEST.s, 22, 42, 1, 5);
+  if (!costas && !lado) { ret(g, VEST.p, 15, 25 + b, 1, 4); ret(g, VEST.p, 22, 25 + b, 1, 4); ret(g, PELE_ELA.s, 17, 24 + b, 4, 1); ret(g, '#ffd35a', 18, 27 + b, 2, 1); }
   const s1 = f === 1 ? -1 : f === 3 ? 1 : 0;
-  if (lado) { ret(g, o.sombra, 14 + s1 * 2, 26 + b, 4, 6); ret(g, o.pele, 14 + s1 * 3, 32 + b, 4, 2); }
-  else { braco(8, s1); braco(23, -s1); }
-  const cy = 14 + b;
+  const braco = (x, s) => { ret(g, PELE_ELA.p, x, 26 + b + s, 3, 11); ret(g, PELE_ELA.s, x + 2, 27 + b + s, 1, 9); };
+  if (lado) braco(17 + s1 * 2, 0); else { braco(11, s1); braco(24, -s1); }
+  const cy = 15 + b;
+  const fio = (cor, x, y, h) => ret(g, cor, x, y + b, 1, h);
   if (costas) {
-    elipse(g, o.cabelo, 17, cy, 10, 10);
-    if (menina) {
-      elipse(g, o.cabelo, 17, 21 + b, 10, 13);
-      for (const [x, y, h] of [[10, 14, 12], [13, 10, 9], [14, 24, 7], [18, 17, 13], [22, 11, 8], [23, 22, 7]]) mecha(x, y, h);
-      ret(g, o.detalhe, 11, 11 + b, 4, 6); ret(g, o.detalhe, 19, 11 + b, 4, 6); ret(g, o.detalhe, 14, 13 + b, 6, 3); ret(g, '#d99a2b', 16, 12 + b, 2, 4); ret(g, o.detalhe, 14, 17 + b, 2, 4); ret(g, o.detalhe, 18, 17 + b, 2, 4);
-    } else {
-      for (const [x, y] of [[8, 6], [14, 3], [20, 4], [25, 8]]) elipse(g, o.cabelo, x, y + b, 3, 3);
-      for (const [x, y, h] of [[11, 8, 4], [15, 6, 5], [20, 9, 5], [23, 13, 4], [13, 15, 4]]) mecha(x, y, h);
-      ret(g, o.pele, 14, 23 + b, 6, 2);
-    }
+    elipse(g, CAB_ELA.p, 19, cy, 11, 11);
+    for (let y = 15; y < 42; y++) { const m = Math.round(11 - Math.max(0, y - 30) * .32 + Math.sin(y * .7) * .5); ret(g, CAB_ELA.p, 19 - m, y + b, m * 2, 1); }
+    for (const [x, y, h] of [[10, 14, 20], [14, 9, 14], [18, 7, 10], [23, 10, 16], [27, 16, 18]]) fio(CAB_ELA.m, x, y, h);
+    for (const [x, y, h] of [[11, 24, 13], [13, 30, 9], [16, 21, 17], [17, 32, 8], [20, 26, 14], [22, 32, 8], [25, 22, 15], [26, 31, 7]]) fio(CAB_ELA.l, x, y, h);
+    ret(g, CAB_ELA.s, 19, 5 + b, 1, 7);
+  } else if (lado) {
+    elipse(g, PELE_ELA.p, 20, cy + 1, 9, 9); ret(g, PELE_ELA.p, 29, cy + 2, 1, 2);
+    elipse(g, CAB_ELA.p, 18, cy - 2, 11, 9, 0, cy - 2);
+    ret(g, CAB_ELA.p, 8, cy - 3, 9, 18); ret(g, CAB_ELA.p, 16, cy - 3, 5, 3);
+    ret(g, CONTORNO, 24, cy + 1, 2, 4); ret(g, '#fff', 24, cy + 1); ret(g, CAB_ELA.s, 23, cy - 1, 4, 1);
+    ret(g, '#ef8370', 21, cy + 5, 3, 1); ret(g, '#b8404a', 26, cy + 6, 2, 1);
+    for (const [x, y, h] of [[10, 14, 22], [13, 9, 12], [17, 6, 6]]) fio(CAB_ELA.m, x, y, h);
+    for (const [x, y, h] of [[8, 25, 12], [11, 22, 17], [13, 27, 12]]) fio(CAB_ELA.l, x, y, h);
   } else {
-    elipse(g, o.pele, 17, cy + 1, 9, 9);
-    if (lado) {
-      elipse(g, o.cabelo, 16, cy - 2, 10, 9, 0, cy - 1);
-      ret(g, o.cabelo, 7, cy - 3, menina ? 7 : 5, menina ? 13 : 9);
-      ret(g, o.cabelo, 14, cy - 2, 5, 3);
-      ret(g, CONTORNO, 21, cy + 1, 2, 4); ret(g, '#fff', 21, cy + 1);
-      ret(g, '#f08070', 18, cy + 6, 3, 1); ret(g, '#8c3a3a', 23, cy + 7, 2, 1);
-      mecha(11, 8, 7); mecha(15, 6, 5);
-    } else {
-      elipse(g, o.cabelo, 17, cy - 2, 10, 9, 0, cy - 3);
-      ret(g, o.cabelo, 7, cy - 3, 3, menina ? 13 : 5); ret(g, o.cabelo, 24, cy - 3, 3, menina ? 13 : 5);
-      ret(g, o.cabelo, 10, cy - 2, 6, 2); ret(g, o.cabelo, 20, cy - 2, 4, 1);
-      for (const x of [12, 20]) { ret(g, CONTORNO, x, cy + 1, 2, 4); ret(g, '#fff', x, cy + 1); }
-      ret(g, '#f08070', 10, cy + 6, 3, 1); ret(g, '#f08070', 21, cy + 6, 3, 1);
-      ret(g, '#8c3a3a', 15, cy + 7, 4, 1); ret(g, '#8c3a3a', 16, cy + 8, 2, 1);
-      mecha(12, 6, 4); mecha(17, 4, 5); mecha(21, 6, 4);
-    }
-    if (!menina) for (const [x, y] of [[8, 6], [13, 3], [19, 3], [24, 6]]) elipse(g, o.cabelo, x, y + b, 3, 3);
-    if (menina) { ret(g, o.detalhe, lado ? 9 : 22, cy - 8, 5, 4); ret(g, '#d99a2b', lado ? 11 : 24, cy - 7, 1, 2); }
+    elipse(g, PELE_ELA.p, 19, cy + 1, 9, 9);
+    elipse(g, CAB_ELA.p, 19, cy - 2, 11, 9, 0, cy - 4);
+    ret(g, CAB_ELA.p, 8, cy - 4, 4, 28); ret(g, CAB_ELA.p, 27, cy - 4, 3, 20);
+    ret(g, CAB_ELA.p, 12, cy - 4, 5, 2); ret(g, CAB_ELA.p, 12, cy - 2, 2, 2); ret(g, CAB_ELA.p, 24, cy - 4, 4, 2);
+    ret(g, CAB_ELA.p, 9, 32 + b, 6, 9);
+    for (const x of [14, 22]) { ret(g, CONTORNO, x, cy + 1, 2, 4); ret(g, '#fff', x, cy + 1); ret(g, CAB_ELA.s, x - 1, cy - 1, 4, 1); }
+    ret(g, '#ef8370', 12, cy + 5, 2, 1); ret(g, '#ef8370', 24, cy + 5, 2, 1);
+    ret(g, '#b8404a', 16, cy + 5, 1, 1); ret(g, '#b8404a', 22, cy + 5, 1, 1); ret(g, '#fff', 17, cy + 6, 5, 1); ret(g, '#b8404a', 17, cy + 7, 5, 1);
+    for (const [x, y, h] of [[9, 12, 24], [13, 8, 4], [20, 6, 4], [28, 13, 16]]) fio(CAB_ELA.m, x, y, h);
+    for (const [x, y, h] of [[8, 24, 13], [10, 21, 18], [12, 33, 7], [14, 34, 5], [29, 22, 11]]) fio(CAB_ELA.l, x, y, h);
   }
   return contornar(k);
 }
-const conjunto = (o, m) => Object.fromEntries(['cima', 'baixo', 'lado'].map(d => [d, [0, 1, 2, 3].map(f => pessoa(o, m, d, f))]));
-const ELA = conjunto(CONFIG.cores.ela, true), ELE = conjunto(CONFIG.cores.ele, false);
+
+let CORTE = 0;
+const LADOS = "M38 54 C35 40 37 30 43 25 L46 38 C43 43 42 50 42 56Z M90 54 C93 40 91 30 85 25 L83 38 C86 43 86 50 86 56Z";
+const fios = (S, l) => { for (const [t, e, d] of l) S(CAB_ELE[t], e, d); };
+const tracos = (g, b, l) => { for (const [t, x, y, w] of l) { ret(g, CAB_ELE[t], x, y + b, w, 1); ret(g, CAB_ELE[t], x + w - 1, y + 1 + b, 2, 1); } };
+const lateral = (g, b, h = 6) => { ret(g, CAB_ELE.s, 10, 9 + b, 2, h); ret(g, CAB_ELE.s, 26, 9 + b, 2, h); };
+const CORTES = [
+  { nome: 'Atual', retrato(P, S) {
+  P(CAB_ELE.s, 'M38 54 C35 40 38 28 44 24 L46 40 C43 44 42 50 42 56Z M90 54 C93 40 90 28 84 24 L83 40 C86 44 86 50 86 56Z');
+  P(CAB_ELE.p, 'M40 43 C35 36 34 27 39 22 C38 15 46 10 52 11 C57 5 67 5 71 9 C78 6 86 10 87 16 C94 19 94 29 91 33 C92 37 90 40 88 43 C87 38 84 37 82 33 C78 37 74 36 71 32 C67 37 61 37 58 33 C54 38 49 37 47 33 C44 35 42 38 40 43Z');
+  for (const [cor, e, d] of [
+    [CAB_ELE.s, 1.4, 'M47 32 C44 27 47 22 52 22 C55 18 59 17 62 19'], [CAB_ELE.s, 1.4, 'M58 32 C56 27 61 23 66 24 C69 20 74 19 77 21'], [CAB_ELE.s, 1.3, 'M72 32 C72 27 78 25 82 27 C85 25 88 25 90 28'],
+    [CAB_ELE.m, 1.8, 'M41 30 C39 24 44 19 48 18 C51 13 57 12 60 14'], [CAB_ELE.m, 1.7, 'M52 33 C50 28 54 25 58 25 C60 21 65 20 69 21'], [CAB_ELE.m, 1.7, 'M66 33 C66 28 71 26 75 26 C79 22 84 22 86 24'],
+    [CAB_ELE.l, 1.5, 'M45 24 C46 19 50 16 54 16 C57 12 62 11 65 12'], [CAB_ELE.l, 1.4, 'M62 28 C64 25 68 23 71 23'], [CAB_ELE.l, 1.4, 'M69 14 C74 11 80 12 83 16'], [CAB_ELE.l, 1.2, 'M77 31 C79 29 82 29 84 30']]) S(cor, e, d);
+  }, frente(g, b) {
+      ret(g, CAB_ELE.p, 10, 7 + b, 18, 4); ret(g, CAB_ELE.p, 11, 5 + b, 17, 2); ret(g, CAB_ELE.p, 13, 3 + b, 14, 2); ret(g, CAB_ELE.p, 16, 2 + b, 9, 1); ret(g, CAB_ELE.s, 10, 9 + b, 2, 6); ret(g, CAB_ELE.s, 26, 9 + b, 2, 6);
+      for (const [x, y, t] of ONDAS) { ret(g, CAB_ELE.p, x - 1, y + b, 5, 3); ret(g, CAB_ELE[t], x, y + b, 3, 1); ret(g, CAB_ELE[t], x + 2, y + 1 + b, 2, 1); }
+  } },
+  { nome: 'Curto baixo', retrato(P, S) {
+    P(CAB_ELE.s, LADOS);
+    P(CAB_ELE.p, 'M40 41 C37 31 40 21 48 18 C54 13 60 15 64 14 C70 12 77 14 81 18 C89 21 91 31 88 41 C87 36 85 33 82 32 C79 34 76 31 73 33 C70 31 67 34 64 32 C60 34 57 31 54 33 C51 31 48 34 46 32 C43 34 41 37 40 41Z');
+    fios(S, [['s', 1.2, 'M48 31 C46 27 49 24 52 24'], ['s', 1.2, 'M60 31 C58 27 61 24 64 24'], ['s', 1.2, 'M72 31 C71 27 74 24 78 25'], ['m', 1.6, 'M43 29 C43 24 47 21 51 20'], ['m', 1.6, 'M55 28 C55 24 58 20 62 20'], ['m', 1.6, 'M67 28 C68 23 71 20 76 21'], ['l', 1.3, 'M49 21 C52 17 57 17 60 17'], ['l', 1.3, 'M66 18 C70 15 75 16 79 19'], ['l', 1.2, 'M81 29 C82 26 85 26 86 28']]);
+  }, frente(g, b) { ret(g, CAB_ELE.p, 11, 6 + b, 16, 4); ret(g, CAB_ELE.p, 13, 5 + b, 12, 1); lateral(g, b, 5); tracos(g, b, [['m', 13, 6, 3], ['l', 17, 5, 3], ['m', 22, 6, 3], ['s', 15, 8, 2], ['l', 20, 8, 2]]); } },
+  { nome: 'Topete ondulado', retrato(P, S) {
+    P(CAB_ELE.s, LADOS);
+    P(CAB_ELE.p, 'M40 41 C38 34 40 28 42 25 C39 16 46 8 55 8 C60 1 72 1 77 6 C87 5 94 14 91 22 C93 29 91 36 88 41 C87 36 85 32 82 30 C74 31 66 33 58 31 C52 30 47 31 45 33 C43 35 41 38 40 41Z');
+    fios(S, [['s', 1.5, 'M48 30 C46 20 53 14 61 14'], ['s', 1.5, 'M60 30 C58 21 66 15 74 15'], ['s', 1.5, 'M73 29 C72 23 79 18 86 20'], ['m', 2, 'M45 25 C44 16 51 11 58 11'], ['m', 2, 'M55 29 C53 20 60 15 68 14'], ['m', 1.8, 'M68 29 C67 22 74 17 82 17'], ['l', 1.6, 'M49 18 C52 12 58 10 64 9'], ['l', 1.5, 'M65 7 C70 4 76 7 79 10'], ['l', 1.4, 'M62 23 C64 19 69 17 73 18'], ['l', 1.3, 'M79 27 C81 23 85 22 88 24']]);
+  }, frente(g, b) { ret(g, CAB_ELE.p, 11, 5 + b, 17, 4); ret(g, CAB_ELE.p, 12, 2 + b, 16, 3); ret(g, CAB_ELE.p, 16, 1, 10, 2); lateral(g, b); tracos(g, b, [['m', 13, 4, 4], ['l', 18, 2, 5], ['s', 18, 5, 3], ['l', 22, 4, 3], ['m', 15, 7, 3], ['s', 23, 7, 2]]); } },
+  { nome: 'Risca de lado', retrato(P, S) {
+    P(CAB_ELE.s, LADOS);
+    P(CAB_ELE.p, 'M40 42 C36 32 38 20 47 15 C54 9 72 7 82 13 C91 18 93 31 88 42 C87 37 85 34 82 31 L76 24 C70 33 58 37 47 34 C44 35 42 38 40 42Z');
+    fios(S, [['s', 1.6, 'M76 24 C76 18 74 14 71 11'], ['s', 1.3, 'M47 33 C54 32 64 28 70 20'], ['m', 2, 'M42 31 C48 31 60 25 67 16'], ['m', 1.6, 'M79 22 C84 24 87 29 88 35'], ['l', 1.6, 'M43 25 C50 25 57 20 63 13'], ['l', 1.4, 'M53 32 C61 30 67 27 72 21'], ['l', 1.3, 'M46 19 C50 18 54 15 57 12'], ['l', 1.3, 'M80 17 C85 20 88 24 89 29']]);
+  }, frente(g, b) { ret(g, CAB_ELE.p, 11, 4 + b, 16, 4); ret(g, CAB_ELE.p, 13, 3 + b, 12, 1); ret(g, CAB_ELE.p, 10, 7 + b, 13, 3); ret(g, CAB_ELE.p, 25, 7 + b, 3, 3); lateral(g, b); ret(g, CAB_ELE.s, 23, 3 + b, 1, 5); tracos(g, b, [['l', 13, 4, 6], ['m', 12, 6, 7], ['l', 15, 8, 5], ['m', 25, 5, 1]]); } },
+  { nome: 'Franja ondulada', retrato(P, S) {
+    P(CAB_ELE.s, LADOS);
+    P(CAB_ELE.p, 'M39 46 C35 34 35 21 45 15 C52 8 75 7 83 14 C93 20 94 35 89 46 C87 42 85 40 83 37 C80 42 76 42 72 38 C70 43 64 44 60 39 C57 43 51 43 49 38 C46 41 41 42 39 46Z');
+    fios(S, [['s', 1.4, 'M49 37 C47 30 51 23 57 21'], ['s', 1.4, 'M60 38 C58 31 62 25 67 22'], ['s', 1.4, 'M73 37 C75 31 73 25 71 21'], ['s', 1.3, 'M84 37 C86 31 84 25 80 21'], ['m', 1.8, 'M43 36 C42 27 47 19 55 16'], ['m', 1.8, 'M54 38 C52 31 56 24 62 19'], ['m', 1.8, 'M67 39 C70 32 69 24 67 18'], ['m', 1.6, 'M79 38 C82 31 80 24 75 18'], ['l', 1.5, 'M45 24 C48 18 54 14 60 13'], ['l', 1.4, 'M66 13 C73 12 80 15 84 20'], ['l', 1.4, 'M64 38 C65 33 64 29 65 26'], ['l', 1.3, 'M88 38 C90 32 89 27 87 24']]);
+  }, frente(g, b) { ret(g, CAB_ELE.p, 10, 5 + b, 18, 6); ret(g, CAB_ELE.p, 12, 3 + b, 14, 2); ret(g, CAB_ELE.p, 12, 11 + b, 3, 1); ret(g, CAB_ELE.p, 17, 11 + b, 3, 1); ret(g, CAB_ELE.p, 22, 11 + b, 3, 1); lateral(g, b); tracos(g, b, [['l', 14, 4, 4], ['m', 20, 4, 4], ['m', 12, 7, 2], ['s', 16, 7, 1], ['l', 18, 8, 1], ['s', 22, 7, 1], ['l', 24, 8, 1]]); } },
+  { nome: 'Cacheado curto', retrato(P, S) {
+    P(CAB_ELE.s, LADOS);
+    const c = (x, y, q) => `M${x - q} ${y} a${q} ${q} 0 1 0 ${q * 2} 0 a${q} ${q} 0 1 0 ${-q * 2} 0Z`;
+    const pts = [[43, 32], [42, 23], [48, 16], [57, 12], [67, 11], [76, 13], [84, 18], [87, 26], [86, 32], [52, 28], [61, 27], [70, 27], [79, 28], [55, 20], [65, 19], [75, 20]];
+    for (const [x, y] of pts) P(CAB_ELE.p, c(x, y, 5.4 + (x * 7 + y) % 3));
+    pts.forEach(([x, y], i) => { const d = i % 3 - 1, e = i % 2 ? 1 : -1; S(CAB_ELE.s, 1.3, `M${x - 4 * e} ${y + 1 + d} C${x - 2 * e} ${y + 5} ${x + 3 * e} ${y + 3 + d} ${x + 2 * e} ${y - d}`); if (i % 4) S(CAB_ELE[i % 3 ? 'l' : 'm'], 1.3, `M${x - 3 * e} ${y - 1 + d} C${x - e} ${y - 5 + d} ${x + 4 * e} ${y - 4} ${x + 5 * e} ${y - 1 + d}`); });
+  }, frente(g, b) { for (const [x, y] of [[12, 8], [13, 5], [17, 4], [21, 4], [25, 5], [26, 8], [16, 8], [20, 8], [23, 8]]) elipse(g, CAB_ELE.p, x, y + b, 3, 3); lateral(g, b); for (const [x, y, t] of [[12, 5, 'l'], [16, 3, 'm'], [20, 4, 'l'], [24, 5, 'm'], [14, 8, 's'], [18, 7, 'l'], [22, 8, 's'], [25, 8, 'l']]) { ret(g, CAB_ELE[t], x, y + b, 2, 1); ret(g, CAB_ELE[t], x - 1, y + 1 + b, 1, 1); } } }
+];
+
+function eleSp(dir, f) {
+  const [k, g] = nova(38, 56), b = f % 2 ? 0 : 1, lado = dir === 'lado', costas = dir === 'cima';
+  const l1 = f === 1 ? 2 : 0, l2 = f === 3 ? 2 : 0;
+  const perna = (x, l) => {
+    ret(g, CALCA.p, x, 38 - l, 5, 12); ret(g, CALCA.s, x + 4, 39 - l, 1, 11); ret(g, CALCA.l, x + 1, 41 - l, 1, 4); ret(g, CALCA.l, x + 2, 44 - l, 1, 2);
+    ret(g, CALCA.l, x, 49 - l, 5, 1); ret(g, '#f1ead8', x, 50 - l, lado ? 7 : 5, 2); ret(g, '#2b2933', x + 1, 50 - l, 2, 1); ret(g, '#2b2933', x, 52 - l, lado ? 7 : 5, 1);
+  };
+  if (lado) { perna(15 - l1, l1); perna(18 + l2, l2); } else { perna(13, l1); perna(20, l2); }
+  if (!lado) {
+    ret(g, CALCA.p, 13, 38, 12, 4); ret(g, CALCA.s, 19, 40, 1, 3);
+    if (costas) for (const x of [14, 21]) { ret(g, CALCA.s, x, 41, 3, 3); ret(g, CALCA.l, x, 41, 3, 1); }
+    else { ret(g, CALCA.l, 13, 41, 2, 1); ret(g, CALCA.l, 23, 41, 2, 1); }
+  }
+  for (let y = 25; y < 38; y++) {
+    const m = (y < 27 ? 6 : 7) - (lado ? 2 : 0);
+    ret(g, POLO.p, 19 - m, y + b, m * 2, 1); ret(g, POLO.s, 19 + m - 2, y + b, 2, 1); ret(g, POLO.l, 19 - m + 1, y + b, 1, 1);
+  }
+  const c0 = lado ? 14 : 12, cl = lado ? 10 : 14;
+  ret(g, POLO.l, c0, 36 + b, cl, 1); ret(g, '#7a4a2a', c0 + 1, 38, cl - 2, 2);
+  if (!costas) ret(g, '#ffd35a', lado ? 22 : 18, 38, 2, 2);
+  const s1 = f === 1 ? -1 : f === 3 ? 1 : 0;
+  const braco = (x, s, tat) => {
+    ret(g, POLO.p, x, 26 + b + s, 4, 5); ret(g, POLO.l, x, 26 + b + s, 1, 4); ret(g, POLO.b, x, 30 + b + s, 4, 1); ret(g, PELE_ELE.p, x, 31 + b + s, 4, 8); ret(g, PELE_ELE.s, x + 3, 31 + b + s, 1, 7);
+    if (tat) { ret(g, '#4f4650', x, 31 + b + s, 4, 1); ret(g, '#4f4650', x + 1, 32 + b + s, 2, 1); ret(g, '#4f4650', x + 2, 34 + b + s, 1, 1); ret(g, '#4f4650', x + 1, 33 + b + s, 1, 1); }
+  };
+  if (lado) braco(17 + s1 * 2, 0, false); else { braco(8, s1, costas); braco(26, -s1, !costas); }
+  const cy = 14 + b;
+  const fio = (cor, x, y, w, h) => ret(g, cor, x, y + b, w, h);
+  if (costas) {
+    ret(g, PELE_ELE.p, 16, 23 + b, 6, 1); ret(g, POLO.b, 14, 24 + b, 10, 2); ret(g, PELE_ELE.p, 9, cy + 1, 2, 3); ret(g, PELE_ELE.p, 27, cy + 1, 2, 3);
+    elipse(g, CAB_ELE.p, 19, cy, 9, 9); ret(g, CAB_ELE.p, 11, 5 + b, 16, 8); ret(g, CAB_ELE.p, 13, 3 + b, 12, 2); ret(g, CAB_ELE.p, 15, 2 + b, 9, 1); ret(g, CAB_ELE.s, 12, 19 + b, 14, 3);
+      for (const [x, y, t] of ONDAS) { ret(g, CAB_ELE.p, x - 1, y + b, 5, 3); ret(g, CAB_ELE[t], x, y + b, 3, 1); ret(g, CAB_ELE[t], x + 2, y + 1 + b, 2, 1); }
+    for (const [x, y, t] of [[12, 13, 'l'], [18, 14, 's'], [23, 13, 'm'], [15, 17, 'm'], [20, 17, 'l']]) { ret(g, CAB_ELE[t], x, y + b, 3, 1); ret(g, CAB_ELE[t], x + 2, y + 1 + b, 2, 1); }
+  } else {
+    elipse(g, PELE_ELE.p, 19, cy + 1, 9, 9);
+    if (lado) {
+      ret(g, PELE_ELE.p, 28, cy + 2, 1, 2);
+      for (let y = cy + 3; y < cy + 11; y++) { const m = Math.round(9 * Math.sqrt(Math.max(0, 1 - ((y - cy - 1) / 9.4) ** 2))); ret(g, '#8a5836', 15, y, 4 + m, 1); }
+      ret(g, PELE_ELE.p, 17, cy + 2, 11, 4); ret(g, PELE_ELE.p, 18, cy + 6, 10, 1); ret(g, PELE_ELE.p, 22, cy + 7, 5, 1); ret(g, '#8a5836', 25, cy + 5, 3, 1); ret(g, '#c4625a', 26, cy + 6, 2, 1);
+      ret(g, CONTORNO, 24, cy + 1, 2, 3); ret(g, '#b08444', 24, cy + 3, 2, 1); ret(g, '#fff', 24, cy + 1); ret(g, CAB_ELE.s, 23, cy - 1, 4, 1);
+      ret(g, CAB_ELE.p, 10, 6 + b, 18, 6); ret(g, CAB_ELE.p, 12, 4 + b, 16, 2); ret(g, CAB_ELE.p, 15, 2 + b, 11, 2); ret(g, CAB_ELE.s, 9, 10 + b, 6, 8); ret(g, PELE_ELE.s, 15, cy + 1, 3, 4); ret(g, PELE_ELE.p, 15, cy + 1, 2, 3);
+      for (const [x, y, t] of ONDAS) { ret(g, CAB_ELE.p, x - 1, y + b, 5, 3); ret(g, CAB_ELE[t], x, y + b, 3, 1); ret(g, CAB_ELE[t], x + 2, y + 1 + b, 2, 1); }
+    } else {
+      ret(g, PELE_ELE.p, 9, cy + 1, 2, 3); ret(g, PELE_ELE.p, 27, cy + 1, 2, 3);
+      for (let y = cy + 4; y < cy + 11; y++) { const m = Math.round(9 * Math.sqrt(Math.max(0, 1 - ((y - cy - 1) / 9.4) ** 2))); ret(g, '#8a5836', 19 - m, y, m * 2, 1); }
+      ret(g, PELE_ELE.p, 11, cy + 2, 16, 4); ret(g, PELE_ELE.p, 12, cy + 6, 14, 2); ret(g, '#8a5836', 16, cy + 5, 6, 1); ret(g, '#c4625a', 17, cy + 7, 4, 1);
+      for (const x of [14, 22]) { ret(g, CONTORNO, x, cy + 1, 2, 3); ret(g, '#b08444', x, cy + 3, 2, 1); ret(g, '#fff', x, cy + 1); ret(g, CAB_ELE.s, x - 1, cy - 1, 4, 1); }
+      ret(g, PELE_ELE.s, 18, cy + 3, 2, 1);
+      CORTES[CORTE].frente(g, b);
+      ret(g, PELE_ELE.p, 17, 24 + b, 4, 2); ret(g, PELE_ELE.p, 18, 26 + b, 2, 1); ret(g, POLO.b, 13, 24 + b, 4, 2); ret(g, POLO.b, 15, 26 + b, 3, 1); ret(g, POLO.b, 21, 24 + b, 4, 2); ret(g, POLO.b, 20, 26 + b, 3, 1); ret(g, POLO.s, 18, 27 + b, 2, 6); ret(g, '#c9c4d8', 18, 28 + b); ret(g, '#c9c4d8', 18, 31 + b);
+    }
+  }
+  return contornar(k);
+}
+
+function vetor(w, h, pintar) {
+  const [k, g] = nova(w * 8, h * 8); g.scale(8, 8); g.lineCap = 'round'; g.lineJoin = 'round';
+  pintar((cor, d) => { g.fillStyle = cor; g.fill(new Path2D(d)); }, (cor, esp, d) => { g.strokeStyle = cor; g.lineWidth = esp; g.stroke(new Path2D(d)); },
+    (d, fn) => { g.save(); g.clip(new Path2D(d)); fn(); g.restore(); });
+  const [s, q] = nova(w, h), a = g.getImageData(0, 0, w * 8, h * 8).data, o = q.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y * 8 + 4) * w * 8 + x * 8 + 4) * 4, j = (y * w + x) * 4; if (a[i + 3] > 127) o.data.set([a[i], a[i + 1], a[i + 2], 255], j); }
+  q.putImageData(o, 0, 0); return s;
+}
+
+const retratoEla = () => contornar(vetor(128, 150, (P, S, C) => {
+  const tras = 'M64 12 C40 10 30 30 30 54 C30 74 22 88 20 108 C18 126 24 140 22 150 L104 150 C104 132 100 116 98 100 C94 84 98 70 96 50 C94 26 84 13 64 12Z';
+  P(CAB_ELA.p, tras);
+  C(tras, () => { P(CAB_ELA.s, 'M44 60 L88 60 L92 110 L40 110Z'); for (let i = 0; i < 7; i++) S(i % 2 ? CAB_ELA.m : CAB_ELA.l, 1.5, `M${92 + i % 3} ${66 + i * 5} C${88 + i} ${90 + i * 3} ${100 - i} ${110} ${90 + i * 2} 152`); });
+  P(PELE_ELA.p, 'M55 78 L55 96 C48 104 30 104 24 114 C18 124 16 140 16 150 L112 150 C112 138 110 122 104 114 C98 104 80 104 73 96 L73 78Z');
+  P(PELE_ELA.s, 'M55 84 C60 94 69 94 73 84 L73 95 C68 99 60 97 55 91Z');
+  P(VEST.p, 'M38 126 C52 130 76 130 90 126 L96 134 L98 150 L32 150 L34 134Z'); P(VEST.s, 'M80 130 L90 126 L96 134 L98 150 L84 150Z'); S(VEST.l, 1.2, 'M40 128 C54 132 74 132 88 128'); S(VEST.s, 1, 'M46 140 C58 144 70 144 80 140');
+  S(VEST.p, 2.4, 'M39 127 L42 105'); S(VEST.p, 2.4, 'M89 127 L87 105');
+  S(PELE_ELA.s, 1, 'M52 110 L60 113'); S(PELE_ELA.s, 1, 'M76 110 L68 113');
+  S('#e8b84a', 1.1, 'M53 98 C56 110 61 116 64 118 C67 116 72 110 75 98'); P('#ffd970', 'M62 117 h4 v4 h-4Z');
+  P(PELE_ELA.p, 'M43 48 C43 30 53 24 64 24 C76 24 86 30 86 48 C86 64 82 74 75 82 C70 88 59 88 54 82 C47 74 43 64 43 48Z');
+  P(PELE_ELA.s, 'M86 44 C86 64 82 74 75 82 C72 86 68 87 65 87 C76 80 83 66 83 44Z');
+  for (const [x, s] of [[54, -1], [74, 1]]) {
+    P('#fffaf2', `M${x - 5} 53 C${x - 3} 48 ${x + 3} 48 ${x + 5} 53 C${x + 3} 57 ${x - 3} 57 ${x - 5} 53Z`);
+    P('#3a1f18', `M${x - 2.6} 49 h5.4 v7 h-5.4Z`); P('#8a5230', `M${x - 1.4} 53 h3 v2.4 h-3Z`); P('#ffffff', `M${x - 1.6} 50 h1.8 v1.8 h-1.8Z`);
+    S('#24121a', 1.6, `M${x - 5.4} 52.4 C${x - 3} 47.4 ${x + 3} 47.4 ${x + 5.4} 52.4`); S('#24121a', 1.3, `M${x + s * 5.4} 52 L${x + s * 7.4} 50`);
+    S(CAB_ELA.s, 2, `M${x - s * 5} 44.4 C${x} 41.4 ${x + s * 3} 41.4 ${x + s * 7} 44`);
+  }
+  S(PELE_ELA.s, 1.2, 'M66 52 C67 58 68 62 67 65'); S('#a5633f', 1.2, 'M61.4 66 C63 67.6 66 67.6 67.4 66');
+  P('#e58a6c', 'M46 63 h6 v3 h-6Z M77 63 h5 v3 h-5Z');
+  P('#b5404a', 'M52.6 69.4 C58 71.6 70 71.6 75.4 69.4 C73 80.6 55.6 80.6 52.6 69.4Z'); P('#ffffff', 'M55 71.2 C60 72.8 68 72.8 73 71.2 C71 76.8 57.4 76.8 55 71.2Z'); S('#a5633f', 1, 'M51 68 L52.6 70'); S('#a5633f', 1, 'M77 68 L75.4 70');
+  P(CAB_ELA.p, 'M72 25 C68 34 52 36 46 46 C42 54 43 66 41 78 C37 90 47 98 46 110 C44 122 52 128 50 138 C48 144 50 148 50 150 L16 150 C22 140 10 130 15 116 C22 104 18 96 25 84 C30 74 28 66 28 56 C26 30 42 9 67 10 C90 11 99 30 98 52 C98 66 104 74 103 88 C102 94 98 96 96 92 C98 80 90 72 88 58 C88 44 82 32 72 25Z');
+  for (const [cor, e, d] of [
+    [CAB_ELA.m, 2, 'M68 15 C46 15 34 32 33 54 C33 72 26 84 24 96'], [CAB_ELA.m, 1.5, 'M70 21 C56 24 42 32 39 48'], [CAB_ELA.m, 1.6, 'M78 17 C90 24 94 38 93 56 C94 66 98 74 99 84'],
+    [CAB_ELA.l, 1.6, 'M52 20 C40 28 35 44 35 60 C35 76 24 88 24 102 C24 114 34 120 30 134 C28 142 32 146 31 150'],
+    [CAB_ELA.l, 1.8, 'M37 70 C36 84 28 92 31 106 C34 118 42 124 38 138 C36 144 39 148 38 150'],
+    [CAB_ELA.m, 2, 'M20 108 C16 118 26 126 23 138 C21 144 24 148 23 150'], [CAB_ELA.l, 1.6, 'M39 90 C36 100 43 108 42 118 C42 128 48 132 45 144'],
+    [CAB_ELA.m, 1.8, 'M31 82 C26 94 30 104 34 114 C39 124 35 132 35 142'], [CAB_ELA.s, 1.4, 'M40 84 C34 98 40 108 38 118 C40 126 44 132 41 142'],
+    [CAB_ELA.l, 1.3, 'M95 62 C95 72 101 78 100 88']]) S(cor, e, d);
+  P('#ffd970', 'M86.5 64 h2.4 v4 h-2.4Z');
+}));
+
+const retratoEle = () => contornar(vetor(128, 160, (P, S, C) => {
+  P(PELE_ELE.p, 'M50 78 L48 104 L80 104 L78 78Z'); P(PELE_ELE.s, 'M50 88 C58 98 70 98 78 88 L79 102 C70 108 58 106 49 98Z');
+  const tronco = 'M47 99 C38 105 25 107 17 114 C10 121 8 133 7 146 L25 149 L26 150 L103 150 L104 147 L121 143 C120 131 117 121 110 114 C103 107 90 105 81 99 L64 118Z';
+  P(PELE_ELE.p, 'M50 98 L78 98 L72 116 L64 126 L57 116Z'); P(PELE_ELE.s, 'M50 98 C58 106 70 106 78 98 L77 102 C70 109 58 109 51 102Z');
+  P(POLO.p, tronco);
+  P(PELE_ELE.p, 'M53 101 L75 101 L69 116 L64 120 L59 116Z'); P(PELE_ELE.s, 'M53 100 C60 107 68 107 75 100 L74 104 C68 110 60 110 54 104Z');
+  C(tronco, () => {
+    P(POLO.s, 'M98 108 C102 120 97 134 99 150 L124 150 L124 104Z');
+    P(POLO.p, 'M104 112 C111 117 114 128 116 142 L104 145 C105 132 104 122 101 114Z');
+    P(POLO.s, 'M31 124 C29 134 31 142 29 150 L25 150 C27 140 27 130 31 124Z');
+    S(POLO.l, 1.6, 'M20 117 C15 124 13 133 12 142'); S(POLO.l, 1.3, 'M37 110 C46 113 51 118 54 125'); S(POLO.l, 1.3, 'M91 110 C84 113 78 118 75 124');
+    S(POLO.s, 1.3, 'M34 128 C40 134 48 136 54 135'); S(POLO.s, 1.3, 'M95 130 C89 136 82 138 75 137'); S(POLO.l, 1.1, 'M36 126 C42 131 48 133 53 132');
+    S(POLO.s, 1.2, 'M36 145 C43 148 49 148 54 146');
+    S(POLO.l, 2.4, 'M6 144 L26 147'); S(POLO.s, 1, 'M6 142 L27 145'); S(POLO.l, 2.4, 'M103 145 L122 141'); S(POLO.s, 1, 'M103 143 L122 139');
+  });
+  P(POLO.s, 'M59 118 L69 118 L69.6 145 L58.4 145Z'); P(POLO.p, 'M60 119 L68 119 L68.4 144 L59.6 144Z'); S(POLO.l, 1, 'M60.6 124 L60.6 143');
+  for (const y of [131, 138]) P('#c9c4d8', `M63 ${y} h2.6 v2.6 h-2.6Z`);
+  P(POLO.s, 'M46 95 L41 104 L57 124 L65 119Z M82 95 L87 104 L71 124 L63 119Z');
+  P(POLO.l, 'M48 94 L42 103 L56 121 L63.4 116 L52 101Z'); P(POLO.l, 'M80 94 L86 103 L72 121 L64.6 116 L76 101Z');
+  S(POLO.b, 1, 'M44 103.4 L56.4 119 L62 115.4'); S(POLO.b, 1, 'M84 103.4 L71.6 119 L66 115.4');
+  P(PELE_ELE.p, 'M8 146 L25 149 L25 162 L9 162Z'); P(PELE_ELE.s, 'M22 148 L25 149 L25 162 L21 162Z');
+  P(PELE_ELE.p, 'M104 148 L120 144.6 L121 162 L105 162Z'); P('#575060', 'M106 148 C109 154 115 153 118 145.4Z'); S(PELE_ELE.p, 1, 'M109 148 L110.6 153 M113.6 147 L113.4 152');
+  S('#575060', 1.2, 'M107 157 L110 154.6 L113 157 M108 160.6 L111 158.2 L114 160.6'); S('#575060', 1.3, 'M119 153 C115 155 116 159 119.6 158.6');
+  P(POLO.p, 'M27 149.5 L103 149.5 L102 162 L28 162Z'); P(POLO.s, 'M96 149.5 L103 149.5 L102 162 L95 162Z'); P(POLO.s, 'M27 149.5 L30 149.5 L30 162 L28 162Z');
+  P(PELE_ELE.p, 'M38 52 C33 50 33 62 39 66Z M90 52 C95 50 95 62 89 66Z'); P(PELE_ELE.s, 'M91 55 C93 55 92 61 90 62Z');
+  const rosto = 'M40 46 C40 28 50 22 64 22 C78 22 88 28 88 46 C88 62 87 72 81 81 C76 89 70 93 64 93 C58 93 52 89 47 81 C41 72 40 62 40 46Z';
+  P(PELE_ELE.p, rosto);
+  C(rosto, () => {
+    P(PELE_ELE.s, 'M88 40 L88 90 L74 92 C82 78 82 60 81 40Z');
+    P(BARBA, 'M38 55 L42.5 55 C43 63 45 71 49 76.6 C53 82 58 83.4 64 83.4 C70 83.4 75 82 79 76.6 C83 71 85 63 85.5 55 L90 55 L90 96 L38 96Z');
+    P('#8f5c3a', 'M90 58 L86.6 58 C86 72 81 85 66 93 L90 96Z');
+    for (let i = 0; i < 11; i++) S(i % 2 ? '#c08a5e' : '#8f5c3a', .9, `M${49 + i * 3} ${87.6 - Math.abs(i - 5) * 1.1 + (i % 2)} v1.4`);
+    P(BARBA, 'M64 68.2 C61 66.4 57 67.4 53.6 71.4 C57 72.2 61 71.8 64 70.6 C67 71.8 71 72.2 74.4 71.4 C71 67.4 67 66.4 64 68.2Z');
+    S('#8f5c3a', 1, 'M55.4 71 C58 70.8 61 70.6 63 69.8 M65 69.8 C67 70.6 70 70.8 72.6 71');
+  });
+  P('#c4685c', 'M57 74.6 C61 73.6 67 73.6 71 74.6 C69 78.6 59 78.6 57 74.6Z'); S('#8c3f3c', 1, 'M56 75 C61 76.2 67 76.2 72.4 74.4');
+  for (const [x, s] of [[53, -1], [75, 1]]) {
+    P('#fffaf2', `M${x - 4.6} 52 C${x - 3} 48.6 ${x + 3} 48.6 ${x + 4.6} 52 C${x + 3} 55 ${x - 3} 55 ${x - 4.6} 52Z`);
+    P('#8f6a35', `M${x - 2.4} 49 h4.8 v5.4 h-4.8Z`); P('#2e1c18', `M${x - 1} 50 h2 v2.6 h-2Z`); P('#c9a45a', `M${x - 1.6} 52.6 h3.2 v1.4 h-3.2Z`); P('#ffffff', `M${x - 1.6} 49.6 h1.6 v1.6 h-1.6Z`);
+    S('#3a2018', 1.3, `M${x - 5} 51.6 C${x - 3} 48 ${x + 3} 48 ${x + 5} 51.6`); S('#7a5430', 2.4, `M${x - s * 5} 44.6 C${x} 42.6 ${x + s * 3} 42.6 ${x + s * 6.4} 45`);
+  }
+  S(PELE_ELE.s, 1.3, 'M66 50 C67 56 69 60 68 63'); S('#b06f50', 1.3, 'M60.4 64 C62.4 65.6 66 65.6 68 64');
+  P('#ee9a7e', 'M45 59 h5 v2.6 h-5Z M78 59 h5 v2.6 h-5Z');
+  CORTES[CORTE].retrato(P, S);
+}));
+
+const quadros = fn => Object.fromEntries(['cima', 'baixo', 'lado'].map(d => [d, [0, 1, 2, 3].map(f => fn(d, f))]));
+const ELA = quadros(ela), ELE = quadros(eleSp), RET_ELA = retratoEla(), RET_ELE = retratoEle();
 
 const ABRACO = (() => {
-  const [k, g] = nova(50, 52), a = CONFIG.cores.ela, b = CONFIG.cores.ele;
-  const junto = (img, o, x, y, dx) => {
-    g.drawImage(img, 0, 26, 34, 24, x, y + 26, 34, 24); g.drawImage(img, 0, 0, 34, 26, x + dx, y, 34, 26);
-    for (const e of [12, 20]) { ret(g, o.pele, x + dx + e, y + 16, 2, 4); ret(g, CONTORNO, x + dx + e - 1, y + 18, 4, 1); ret(g, CONTORNO, x + dx + e - 1, y + 17); ret(g, CONTORNO, x + dx + e + 2, y + 17); }
+  const [k, g] = nova(56, 58);
+  const junto = (img, pele, x, y, dx, ey) => {
+    g.drawImage(img, 0, 26, 38, 30, x, y + 26, 38, 30); g.drawImage(img, 0, 0, 38, 26, x + dx, y, 38, 26);
+    for (const e of [14, 22]) { ret(g, pele, x + dx + e, y + ey, 2, 4); ret(g, CONTORNO, x + dx + e - 1, y + ey + 2, 4, 1); ret(g, CONTORNO, x + dx + e - 1, y + ey + 1); ret(g, CONTORNO, x + dx + e + 2, y + ey + 1); }
   };
-  junto(ELE.baixo[0], b, 0, 1, 1); junto(ELA.baixo[0], a, 15, 3, -1);
-  ret(g, CONTORNO, 11, 30, 20, 6); ret(g, a.roupa, 15, 31, 16, 4); ret(g, a.pele, 12, 31, 3, 4);
-  ret(g, CONTORNO, 20, 35, 19, 5); ret(g, b.roupa, 20, 36, 15, 3); ret(g, b.pele, 35, 36, 3, 3);
+  junto(ELE.baixo[0], PELE_ELE.p, 0, 1, 1, 16); junto(ELA.baixo[0], PELE_ELA.p, 17, 2, -1, 17);
+  ret(g, CONTORNO, 12, 31, 20, 5); ret(g, PELE_ELA.p, 13, 32, 18, 3); ret(g, PELE_ELA.s, 14, 34, 17, 1);
+  ret(g, CONTORNO, 24, 37, 19, 5); ret(g, POLO.p, 24, 38, 5, 3); ret(g, PELE_ELE.p, 29, 38, 13, 3); ret(g, PELE_ELE.s, 29, 40, 13, 1);
   return k;
 })();
 
-const CAO = [0, 1].map(f => {
-  const [k, g] = nova(26, 20), p = '#d98a3d', s = '#b0652a';
-  for (const [x, l] of [[5, f], [8, 1 - f], [14, f], [17, 1 - f]]) ret(g, x % 2 ? s : p, x + l, 12, 2, 6 - l);
-  elipse(g, p, 12, 10, 8, 4); ret(g, '#f0bd7a', 8, 12, 9, 2);
-  ret(g, p, 2, 4 - f + 1, 2, 5); ret(g, p, 3, 8, 3, 2);
-  elipse(g, p, 19, 7, 4, 4); ret(g, '#f0bd7a', 21, 8, 4, 3); ret(g, CONTORNO, 24, 8);
-  ret(g, CONTORNO, 20, 6, 1, 2); ret(g, s, 15, 3, 3, 5); ret(g, '#d92f4c', 15, 10, 4, 1);
+const CAO = [0, 1, 2].map(f => {
+  const [k, g] = nova(34, 28), p = '#2f2c3a', l = '#514d62', br = '#fff6ea', sentado = f === 2;
+  if (sentado) {
+    elipse(g, p, 13, 19, 7, 6); ret(g, p, 15, 11, 7, 13); ret(g, br, 19, 13, 3, 8); ret(g, p, 3, 22, 6, 2); ret(g, l, 9, 15, 4, 1);
+    ret(g, p, 17, 20, 4, 4); ret(g, br, 17, 23, 5, 2); ret(g, br, 9, 23, 5, 2);
+  } else {
+    for (const [x, d] of [[6, f ? 2 : -1], [10, f ? -1 : 2], [18, f ? 2 : -1], [21, f ? -1 : 2]]) { ret(g, p, x + d, 16, 3, 7); ret(g, br, x + d, 21, 4, 3); }
+    elipse(g, p, 14, 14, 9, 5); ret(g, l, 9, 10, 9, 1); ret(g, p, 17, 9, 6, 8); ret(g, br, 21, 12, 3, 6); ret(g, br, 18, 17, 4, 1);
+    ret(g, p, 3, 9 - f, 2, 5); ret(g, p, 4, 12, 3, 2);
+  }
+  elipse(g, p, 22, 7, 5, 5); ret(g, p, 26, 7, 4, 4); ret(g, l, 26, 7, 3, 1); ret(g, '#17141d', 29, 7, 2, 2);
+  ret(g, '#17141d', 17, 3, 3, 7); ret(g, l, 18, 4, 1, 4); ret(g, '#ffcf6a', 23, 5, 2, 2); ret(g, '#17141d', 24, 5, 1, 2);
+  ret(g, '#e8505b', 18, 11, 6, 2); ret(g, '#ffd35a', 22, 12, 2, 2); if (f === 1) ret(g, '#ff7d8c', 27, 11, 2, 2);
+  return contornar(k);
+});
+const GATO = [0, 1, 2].map(f => {
+  const [k, g] = nova(30, 28), p = '#9a8f98', s = '#6a606c', l = '#c6bcc2', bravo = f === 2;
+  for (const [x, d] of [[7, f ? 1 : -1], [10, f ? -1 : 1], [17, f ? 1 : -1], [20, f ? -1 : 1]]) { ret(g, p, x + d, 17, 2, 7); ret(g, l, x + d, 23, 3, 1); }
+  elipse(g, p, 14, bravo ? 13 : 16, 8, bravo ? 6 : 4); for (const x of [9, 13, 17]) ret(g, s, x, bravo ? 8 : 12, 2, 4);
+  if (bravo) { for (const x of [7, 10, 13, 16, 19]) ret(g, p, x, 5 + Math.abs(x - 13) / 3, 2, 3); ret(g, p, 3, 2, 4, 12); ret(g, s, 3, 4, 4, 1); ret(g, s, 3, 8, 4, 1); }
+  else { ret(g, p, 4, 6 + f, 2, 9); ret(g, s, 4, 8 + f, 2, 1); ret(g, p, 5, 14, 3, 2); }
+  elipse(g, p, 22, 12, 5, 4); ret(g, p, 18, 6, 3, 4); ret(g, p, 24, 6, 3, 4); ret(g, '#e8a0a0', 19, 7); ret(g, '#e8a0a0', 25, 7);
+  ret(g, '#f7e04a', 20, 11, 2, 2); ret(g, '#f7e04a', 24, 11, 2, 2); ret(g, CONTORNO, 21, 11, 1, 2); ret(g, CONTORNO, 24, 11, 1, 2);
+  ret(g, CONTORNO, 19, 10, 2, 1); ret(g, CONTORNO, 25, 10, 2, 1); ret(g, '#d9707c', 22, 14, 2, 1);
+  if (bravo) { ret(g, '#7a2436', 21, 15, 4, 2); ret(g, '#fff', 21, 15); ret(g, '#fff', 24, 15); }
   return contornar(k);
 });
 
@@ -194,8 +404,6 @@ function copa(g, cx, cy, rx, ry, tons, n) {
   }
 }
 const VERDE = ['#1f4a3a', '#2f6b3f', '#4f9143', '#8fbf4d'];
-const ROXO = ['#5a2566', '#873b8c', '#b85cb0', '#e695cf'];
-const AMARELO = ['#b86a1c', '#e09a1f', '#ffc928', '#ffec7a'];
 function arvore(tons, rx, ry, tronco = 20) {
   const w = rx * 2 + 10, h = ry * 2 + tronco + 8, [k, g] = nova(w, h), x = w >> 1, base = h - 3;
   for (let y = 0; y < tronco + ry; y++) {
@@ -205,7 +413,7 @@ function arvore(tons, rx, ry, tronco = 20) {
   copa(g, x, ry + 4, rx, ry, tons, rx * ry * .55);
   return contornar(k);
 }
-const T = { verde: arvore(VERDE, 23, 22), verde2: arvore(VERDE, 18, 24), roxo: arvore(ROXO, 22, 20), ipe: arvore(AMARELO, 48, 40, 44) };
+const T = { verde: arvore(VERDE, 23, 22), verde2: arvore(VERDE, 18, 24) };
 const arbusto = (tons, flor) => {
   const [k, g] = nova(34, 24);
   copa(g, 17, 13, 14, 9, tons, 90);
@@ -225,9 +433,35 @@ T.banco = (() => {
   const [k, g] = nova(54, 30);
   for (const y of [3, 8, 13]) { ret(g, '#c4682f', 3, y, 48, 4); ret(g, '#ee9a4a', 3, y, 48, 1); }
   ret(g, '#8a4224', 2, 18, 50, 5); ret(g, '#d97a38', 2, 18, 50, 2);
-  for (const x of [5, 46]) { ret(g, '#5a2a26', x, 1, 3, 26); }
+  for (const x of [5, 46]) ret(g, '#5a2a26', x, 1, 3, 26);
   return contornar(k);
 })();
+T.mesa = (() => {
+  const [k, g] = nova(84, 62);
+  const cadeira = (x, e) => { ret(g, '#b8642f', e ? x : x + 12, 20, 3, 38); ret(g, '#2b2933', e ? x + 1 : x + 9, 18, 5, 22); ret(g, '#4a4757', e ? x + 1 : x + 9, 18, 5, 1); ret(g, '#2b2933', x + 1, 40, 14, 5); ret(g, '#4a4757', x + 1, 40, 14, 1); ret(g, '#b8642f', x + 1, 45, 14, 2); ret(g, '#8a4224', e ? x + 12 : x + 1, 47, 3, 11); };
+  cadeira(3, true); cadeira(65, false);
+  ret(g, '#1f1c27', 39, 42, 6, 14); ret(g, '#1f1c27', 32, 55, 20, 3);
+  ret(g, '#c47a3c', 17, 32, 50, 12); ret(g, '#eba65c', 17, 32, 50, 1); ret(g, '#23202c', 19, 33, 46, 8); ret(g, '#3d394a', 21, 34, 20, 1);
+  for (const x of [22, 52]) { elipse(g, '#5a566a', x + 5, 37, 6, 2); ret(g, '#b8503c', x + 2, 35, 5, 2); ret(g, '#ffd35a', x + 7, 36, 2, 1); }
+  for (const x of [34, 48]) { ret(g, '#e8f4ff', x, 28, 4, 5); ret(g, '#ffcf5a', x, 30, 4, 3); ret(g, '#e8f4ff', x + 1, 33, 2, 3); }
+  ret(g, '#bfe0ee', 41, 26, 3, 10); ret(g, '#4f9143', 42, 14, 1, 12); ret(g, '#4f9143', 38, 18, 1, 6); ret(g, '#4f9143', 46, 17, 1, 7); ret(g, '#2f6b3f', 36, 20, 4, 2); ret(g, '#2f6b3f', 45, 21, 5, 2);
+  for (const [x, y] of [[40, 9], [35, 13], [45, 12], [41, 15], [37, 7], [46, 7]]) { ret(g, '#ffc928', x, y, 5, 3); ret(g, '#ffc928', x + 1, y - 1, 3, 5); ret(g, '#ffec7a', x + 1, y, 2, 1); ret(g, '#d9862b', x + 2, y + 1); }
+  return contornar(k);
+})();
+const predio = (cor, luz, som, w, h) => {
+  const [k, g] = nova(w + 4, h + 4); ret(g, cor, 2, 8, w, h - 7); ret(g, som, w - 8, 8, 10, h - 7); ret(g, luz, 2, 8, 2, h - 7); ret(g, luz, 1, 5, w + 2, 4); ret(g, som, 1, 9, w + 2, 1);
+  for (let y = 16; y < h - 34; y += 15) for (let x = 8; x < w - 8; x += 13) { ret(g, som, x - 1, y - 1, 9, 11); const a = rnd() > .4; ret(g, a ? '#ffe08a' : '#5a6a94', x, y, 7, 9); ret(g, a ? '#fff6d0' : '#8296bc', x, y, 3, 4); ret(g, som, x + 3, y, 1, 9); }
+  const b = h - 25; for (let x = 4; x < w; x += 8) { ret(g, x % 16 === 4 ? '#e8505b' : '#fff3da', x, b, 8, 6); } ret(g, '#2b4a5c', 7, b + 8, w - 24, 14); ret(g, '#ffe9a8', 8, b + 9, w - 26, 12); ret(g, '#7a4028', w - 14, b + 8, 10, 18); ret(g, '#ffd35a', w - 7, b + 17, 1, 2);
+  return contornar(k);
+};
+T.p1 = predio('#c98a6c', '#e8b490', '#9a5f52', 48, 122); T.p2 = predio('#7f95b8', '#a8bcd8', '#5a6c94', 50, 142); T.p3 = predio('#d9b86c', '#f0d890', '#a8844a', 46, 106);
+const carro = (cor, luz, som) => {
+  const [k, g] = nova(70, 34);
+  ret(g, cor, 4, 14, 62, 12); ret(g, luz, 5, 14, 60, 2); ret(g, som, 4, 23, 62, 3); ret(g, cor, 16, 4, 34, 11); ret(g, luz, 17, 4, 32, 1); ret(g, '#9fd0e8', 19, 6, 13, 8); ret(g, '#9fd0e8', 34, 6, 13, 8); ret(g, '#e8f8ff', 20, 6, 4, 4); ret(g, '#e8f8ff', 35, 6, 4, 4);
+  for (const x of [16, 52]) { elipse(g, '#1f1c27', x, 26, 6, 6); elipse(g, '#a8a4b4', x, 26, 3, 3); } ret(g, '#ffe9a8', 63, 17, 3, 4); ret(g, '#e8304f', 4, 17, 2, 4);
+  return contornar(k);
+};
+T.c1 = carro('#e8505b', '#ff8f94', '#a82f48'); T.c2 = carro('#3f8fa8', '#7cc4d4', '#2a6480');
 T.vaso = (() => {
   const [k, g] = nova(34, 42);
   copa(g, 17, 14, 14, 11, VERDE, 70);
@@ -252,72 +486,71 @@ T.casa = (() => {
 })();
 
 const PONTES = [[640, 692], [345, 418]];
-const trilha = y => y < 418 ? 120 : y < 640 ? 120 + 34 * Math.sin((y - 418) / 222 * 6.283) : y < 692 ? 120 : 120 + 30 * Math.sin((y - 692) / 458 * 6.283);
+const trilha = y => y < 418 ? 120 : y < 640 ? 120 + 34 * Math.sin((y - 418) / 222 * 6.283) : y < 692 ? 120 : 120 + 30 * Math.sin((y - 692) / 404 * 6.283);
 const objs = [];
 const por = (img, x, y, raio = 0, luz = 0) => objs.push({ img, x, y, raio, luz });
-por(T.ipe, 182, 268, 13); por(T.banco, 48, 250, 20); por(T.vaso, 24, 322, 13); por(T.vaso, 214, 330, 13);
-por(T.poste, 78, 222, 6, 1); por(T.poste, 72, 436, 6, 1); por(T.poste, 168, 436, 6, 1);
-por(T.placa, 176, 474, 7);
-por(T.poste, 70, 628, 6, 1); por(T.poste, 172, 712, 6, 1); por(T.poste, 182, 900, 6, 1); por(T.poste, 146, 1062, 6, 1);
-por(T.casa, 46, 1046, 0);
-for (const [t, x, y] of [['verde', 26, 470], ['roxo', 214, 520], ['verde2', 32, 560], ['verde', 212, 626], ['verde2', 24, 770], ['verde', 212, 800], ['roxo', 40, 862], ['verde2', 220, 890], ['verde', 212, 1010], ['roxo', 30, 1140], ['verde', 214, 1110]]) por(T[t], x, y, 9);
-for (const [t, x, y] of [['arbr', 46, 482], ['arb', 200, 552], ['arba', 196, 640], ['arbr', 48, 716], ['arb', 24, 632], ['arba', 60, 880], ['arb', 190, 822], ['arbr', 214, 1030], ['arba', 184, 1124], ['arba', 160, 1076]]) por(T[t], x, y, 11);
+por(T.mesa, 52, 276, 34); por(T.mesa, 194, 276, 34); por(T.vaso, 20, 332, 13); por(T.vaso, 220, 332, 13);
+por(T.poste, 72, 436, 6, 1); por(T.poste, 168, 436, 6, 1); por(T.placa, 176, 474, 7);
+por(T.poste, 74, 628, 6, 1); por(T.poste, 170, 716, 6, 1); por(T.poste, 182, 880, 6, 1); por(T.poste, 40, 1090, 6, 1); por(T.poste, 184, 1240, 6, 1); por(T.poste, 146, 1412, 6, 1);
+por(T.c1, 46, 684); por(T.c2, 202, 676);
+por(T.casa, 46, 1396); por(T.banco, 206, 800, 20); por(T.banco, 34, 1230, 20);
+for (const [t, x, y] of [['p2', 214, 628], ['p3', 24, 620], ['p1', 24, 838], ['p3', 216, 1180], ['p2', 24, 1200], ['p1', 214, 1366]]) por(T[t], x, y, 22);
+for (const [t, x, y] of [['verde', 26, 476], ['verde2', 216, 474], ['verde', 40, 740], ['verde2', 220, 880], ['verde', 22, 896], ['verde', 212, 1290], ['verde2', 24, 1290], ['verde', 28, 1478], ['verde2', 214, 1452]]) por(T[t], x, y, 9);
+for (const [t, x, y] of [['arbr', 50, 500], ['arba', 196, 500], ['arbr', 60, 850], ['arb', 200, 740], ['arba', 206, 1096], ['arbr', 60, 1300], ['arba', 184, 1384], ['arb', 60, 1130], ['arbr', 176, 1476]]) por(T[t], x, y, 11);
 
 const [mundo, m] = nova(W, WH);
+const [cidade, cid] = nova(W, 200);
 (() => {
   const serra = (cor, luz, base, amp, f) => {
     for (let x = 0; x < W; x++) {
       const y = Math.round(base - amp * (Math.sin(x * f + base) * .6 + Math.sin(x * f * 2.3 + 1) * .3 + Math.sin(x * f * 7) * .06));
-      ret(m, cor, x, y, 1, 220 - y); ret(m, luz, x, y, 1, 2); if ((x + y) % 3 === 0) ret(m, luz, x, y + 3, 1, 1);
+      ret(m, cor, x, y, 1, 200 - y); ret(m, luz, x, y, 1, 1);
     }
   };
-  serra('#9a78b8', '#c49ac8', 140, 20, .022); serra('#6f64a6', '#927fbe', 162, 13, .031); serra('#4a5a88', '#64789c', 182, 9, .045);
-  for (let i = 0; i < 26; i++) { const x = entre(0, W), y = entre(180, 194); ret(m, '#ffd98a', x, y, 1, 1); }
-  ret(m, '#c79a94', 0, 200, W, 146);
-  for (let y = 200, l = 0; y < 346; y += 18, l++) for (let x = -(l % 2) * 16; x < W; x += 32) {
-    const q = ['#d9aca0', '#cfa09a', '#e3b9a6', '#c69491'][Math.floor(rnd() * 4)];
-    ret(m, '#96687a', x, y, 32, 18); ret(m, q, x + 1, y + 1, 30, 16); ret(m, '#f0cdb8', x + 2, y + 1, 28, 1); ret(m, '#b38088', x + 2, y + 16, 28, 1);
-    for (let i = 0; i < 5; i++) ret(m, '#b98a8e', x + entre(3, 27), y + entre(4, 14), entre(1, 4) | 0, 1);
+  serra('#8f7fb4', '#b49cc8', 122, 9, .022); serra('#6f6c9c', '#8a86b4', 134, 5, .05);
+  for (let i = 0; i < 90; i++) { const q = rnd(), y = 138 + q * 46, h = 5 + q * 20, w = 4 + q * 9 | 0, x = entre(-6, W); ret(m, ['#5a5c88', '#4c5078', '#646a98'][i % 3], x, y - h, w, h + 8); ret(m, '#7f84ae', x, y - h, w, 1); }
+  for (let i = 0; i < 460; i++) { const q = Math.pow(rnd(), 1.3); ret(cid, ['#ffe9b0', '#bfe6ff', '#ffc870', '#ffffff', '#ffd98a'][i % 5], entre(0, W), 128 + q * 54, q > .75 && i % 4 === 0 ? 2 : 1, 1); }
+  ret(m, '#3a2a5c', 0, 0, W, 30); ret(m, '#5c3f94', 0, 2, W, 26);
+  for (let i = 0; i < 9; i++) for (let x = 0; x < W; x++) { const y = 4 + i * 2.8 + Math.sin(x * .05 + i * 1.7) * 2.4 + Math.sin(x * .17 + i) * 1.2; ret(m, i % 3 ? '#7a58c4' : '#a88cec', x, y); }
+  for (const x of [30, 96, 162, 226]) { ret(m, '#fff6d0', x, 14, 3, 2); }
+  ret(m, '#2a2434', 0, 29, W, 6); ret(m, '#7a7288', 0, 33, W, 1);
+  for (const x of [0, 78, 157, 235]) { ret(m, '#2a2434', x, 34, 6, 152); ret(m, '#8a8298', x + 1, 34, 1, 152); ret(m, '#544c62', x + 4, 34, 1, 152); }
+  for (const x of [36, 204]) { ret(m, '#2a2434', x, 34, 1, 20); ret(m, '#c47a3c', x - 5, 54, 11, 3); ret(m, '#8a4224', x - 4, 52, 9, 2); ret(m, '#ffe9a8', x - 3, 57, 7, 3); }
+  ret(m, CONTORNO, 0, 183, W, 1); ret(m, '#c47a3c', 0, 184, W, 4); ret(m, '#eba65c', 0, 184, W, 1); ret(m, '#5a3a3c', 0, 188, W, 14); for (let x = 0; x < W; x += 20) ret(m, '#42282e', x, 188, 1, 14);
+  for (let y = 202, l = 0; y < 346; y += 16, l++) for (let x = 0, n = 0; x < W; x += 24, n++) {
+    ret(m, '#8f8088', x, y, 24, 16); ret(m, (l + n) % 2 ? '#d9cdc4' : '#c4b6b2', x + 1, y + 1, 23, 15); ret(m, '#eee4da', x + 1, y + 1, 23, 1);
+    for (let i = 0; i < 3; i++) ret(m, '#b0a2a2', x + entre(3, 20), y + entre(4, 13), entre(1, 4) | 0, 1);
   }
-  ret(m, '#f7e2c4', 0, 176, W, 5); ret(m, '#c99a90', 0, 181, W, 2); ret(m, CONTORNO, 0, 175, W, 1);
-  for (let x = 4; x < W; x += 11) { ret(m, CONTORNO, x - 1, 183, 7, 17); ret(m, '#ecd0b4', x, 183, 5, 17); ret(m, '#b98a8e', x + 3, 183, 2, 17); ret(m, '#f7e2c4', x - 1, 189, 7, 5); ret(m, '#c99a90', x + 4, 189, 2, 5); }
-  ret(m, '#ecd0b4', 0, 199, W, 4); ret(m, '#96687a', 0, 203, W, 2);
-  for (const x of [0, 113, 226]) { ret(m, CONTORNO, x - 1, 169, 16, 36); ret(m, '#ecd0b4', x, 170, 14, 34); ret(m, '#f7e2c4', x, 170, 14, 4); ret(m, '#b98a8e', x + 10, 174, 4, 30); }
 
   const grama = m.createImageData(W, WH - 384);
   for (let y = 384, i = 0; y < WH; y++) for (let x = 0; x < W; x++, i += 4) {
     const n = Math.sin(x * .05 + y * .021) + Math.sin(x * .023 - y * .047 + 2) + ((x + y) % 2) * .22;
-    grama.data.set(n > .75 ? [169, 191, 76, 255] : n > -.55 ? [143, 174, 71, 255] : [119, 154, 68, 255], i);
+    grama.data.set(n > .75 ? [142, 182, 92, 255] : n > -.55 ? [118, 163, 84, 255] : [96, 142, 80, 255], i);
   }
   m.putImageData(grama, 0, 384);
-  for (let i = 0; i < 1500; i++) { const x = entre(0, W), y = entre(388, WH), q = rnd() > .5 ? '#5f8540' : '#c4d264'; ret(m, q, x, y, 1, 3); ret(m, q, x + 2, y + 1, 1, 2); }
-  for (let y = 404; y < WH; y++) {
-    const cx = trilha(y), a = 17 + Math.sin(y * .21) * 2 + Math.sin(y * .53);
-    ret(m, '#5f7a3c', cx - a - 2, y, a * 2 + 4 | 0, 1); ret(m, '#c98a58', cx - a, y, a * 2 | 0, 1);
-    ret(m, '#e6b27a', cx - a + 3, y, a * 2 - 8 | 0, 1); ret(m, '#a86c4a', cx + a - 3, y, 2, 1);
-  }
-  for (let i = 0; i < 420; i++) { const y = entre(420, WH), x = trilha(y) + entre(-13, 13); ret(m, rnd() > .5 ? '#c98a58' : '#f5cd98', x, y, entre(1, 4) | 0, 1); }
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < 1900; i++) { const x = entre(0, W), y = entre(388, WH), q = rnd() > .5 ? '#4f7f4a' : '#a8cc70'; ret(m, q, x, y, 1, 3); ret(m, q, x + 2, y + 1, 1, 2); }
+  for (let i = 0; i < 190; i++) {
     const y = entre(430, WH - 6), x = entre(4, W - 6);
-    if (Math.abs(x - trilha(y)) < 24 || (y > 628 && y < 704)) continue;
+    if (y > 620 && y < 712) continue;
     const q = ['#fff6e0', '#ff7d9a', '#ffd84a', '#b9a0ff'][i % 4];
-    ret(m, '#5f8540', x + 1, y + 3, 1, 3); ret(m, q, x, y + 1, 3, 1); ret(m, q, x + 1, y, 1, 3); ret(m, '#d9862b', x + 1, y + 1);
+    ret(m, '#4f7f4a', x + 1, y + 3, 1, 3); ret(m, q, x, y + 1, 3, 1); ret(m, q, x + 1, y, 1, 3); ret(m, '#d9862b', x + 1, y + 1);
   }
-  for (let x = 0; x < W; x++) {
-    const o = Math.round(Math.sin(x * .06) * 4);
-    ret(m, '#6b4a3c', x, 640 + o, 1, 52); ret(m, '#a87a54', x, 640 + o, 1, 3); ret(m, '#3f8fb8', x, 647 + o, 1, 42); ret(m, '#2f6f9c', x, 647 + o, 1, 5);
+  for (let y = 404; y < WH; y++) {
+    const cx = Math.round(trilha(y));
+    ret(m, '#5f6a5c', cx - 23, y, 46, 1); ret(m, y % 9 ? '#b0a8a8' : '#8f8890', cx - 22, y, 44, 1);
+    for (let x = -19; x < 19; x++) ret(m, Math.sin(y * .33 + Math.sin(x * .33) * 1.9) > .45 ? '#6c6674' : (x * 5 + y * 3) % 11 ? '#e4dcd4' : '#cfc6c2', cx + x, y);
   }
-  for (let i = 0; i < 26; i++) { const x = entre(0, W), y = rnd() > .5 ? 644 : 689; const q = ['#8f7f8c', '#b8a5a8', '#75687a'][i % 3]; elipse(m, CONTORNO, x, y, 6, 4); elipse(m, q, x, y, 5, 3); ret(m, '#dccac4', x - 2, y - 2, 3, 1); }
-  ret(m, '#1f4f7599', 96, 690, 50, 8);
-  for (let x = 97; x < 143; x++) for (let y = 632; y < 700; y++) { const t = y % 8; ret(m, t === 7 ? '#5a2a26' : t === 0 ? '#f0ad68' : (x * 7 + y) % 19 === 0 ? '#a8602f' : '#cf8445', x, y); }
-  for (const x of [94, 142]) { ret(m, CONTORNO, x - 1, 624, 6, 78); ret(m, '#a8562f', x, 625, 4, 76); ret(m, '#e8954a', x, 625, 1, 76); for (const y of [622, 658, 694]) { ret(m, CONTORNO, x - 2, y - 1, 8, 11); ret(m, '#c46a35', x - 1, y, 6, 9); ret(m, '#ffb868', x - 1, y, 6, 2); } }
+  ret(m, '#b0a8a8', 0, 628, W, 76); for (let x = 0; x < W; x += 12) { ret(m, '#8f8890', x, 628, 1, 12); ret(m, '#8f8890', x, 693, 1, 11); } ret(m, '#dcd4ce', 0, 628, W, 1);
+  ret(m, '#e4dcd4', 0, 638, W, 2); ret(m, '#e4dcd4', 0, 692, W, 2); ret(m, '#4c4a58', 0, 640, W, 52); ret(m, '#3a3846', 0, 640, W, 3);
+  for (let i = 0; i < 260; i++) ret(m, rnd() > .5 ? '#5a5868' : '#424050', entre(0, W), entre(643, 691), 2, 1);
+  for (let x = 4; x < W; x += 22) if (x < 84 || x > 150) ret(m, '#ffd35a', x, 665, 12, 2);
+  for (let y = 645; y < 690; y += 9) { ret(m, '#f1ece6', 96, y, 48, 5); ret(m, '#c9c2c4', 96, y + 4, 48, 1); }
 
-  for (let y = 346, l = 0; y < 394; y += 12, l++) for (let x = -(l % 2) * 12; x < W; x += 24) { ret(m, '#4f3350', x, y, 24, 12); ret(m, ['#8f6478', '#9c7080', '#82586f'][Math.floor(rnd() * 3)], x + 1, y + 1, 22, 10); ret(m, '#b98a92', x + 2, y + 1, 20, 1); }
-  ret(m, '#f0cdb8', 0, 343, W, 4); ret(m, CONTORNO, 0, 347, W, 1);
-  for (let x = 0; x < W; x += 3) { if (Math.abs(x - 120) < 40) continue; const h = entre(3, 17) | 0; if (rnd() > .45) { ret(m, '#2f6b3f', x, 346, 3, h); ret(m, '#5a9a48', x, 346, 1, h); } ret(m, '#5f8540', x, 390, 2, 6); }
-  for (let i = 0; i < 9; i++) { const y = 344 + i * 8; ret(m, '#e9c2ae', 92, y, 56, 5); ret(m, '#fbe3cc', 92, y, 56, 1); ret(m, '#8c5f74', 92, y + 5, 56, 3); }
-  for (const x of [82, 148]) { ret(m, CONTORNO, x - 1, 339, 12, 82); ret(m, '#d9aca0', x, 340, 10, 80); ret(m, '#f3d4c0', x, 340, 3, 80); for (const y of [336, 408]) { ret(m, CONTORNO, x - 3, y - 1, 16, 15); ret(m, '#ecd0b4', x - 2, y, 14, 13); ret(m, '#fff0d8', x - 2, y, 14, 3); } }
-  for (let i = 0; i < 130; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()); const x = 182 + Math.cos(a) * r * 56, y = 276 + Math.sin(a) * r * 26; if (y > 208 && y < 342) { ret(m, i % 3 ? '#ffc928' : '#ffec7a', x, y, 2, 1); } }
+  for (let y = 346, l = 0; y < 394; y += 12, l++) for (let x = -(l % 2) * 12; x < W; x += 24) { ret(m, '#4a3a4c', x, y, 24, 12); ret(m, ['#8a7480', '#968088', '#7c6876'][Math.floor(rnd() * 3)], x + 1, y + 1, 22, 10); ret(m, '#b09aa0', x + 2, y + 1, 20, 1); }
+  ret(m, '#eee4da', 0, 343, W, 4); ret(m, CONTORNO, 0, 347, W, 1);
+  for (let x = 0; x < W; x += 3) { if (Math.abs(x - 120) < 40) continue; const h = entre(3, 17) | 0; if (rnd() > .45) { ret(m, '#2f6b3f', x, 346, 3, h); ret(m, '#5a9a48', x, 346, 1, h); } ret(m, '#4f7f4a', x, 390, 2, 6); }
+  for (let i = 0; i < 9; i++) { const y = 344 + i * 8; ret(m, '#dccfc6', 92, y, 56, 5); ret(m, '#fbf0e4', 92, y, 56, 1); ret(m, '#84707c', 92, y + 5, 56, 3); ret(m, '#b8384a', 104, y, 32, 5); ret(m, '#dc5a64', 104, y, 32, 1); ret(m, '#7a2436', 104, y + 5, 32, 3); }
+  for (const x of [82, 148]) { ret(m, CONTORNO, x - 1, 339, 12, 82); ret(m, '#c9b8b4', x, 340, 10, 80); ret(m, '#eadcd4', x, 340, 3, 80); for (const y of [336, 408]) { ret(m, CONTORNO, x - 3, y - 1, 16, 15); ret(m, '#dccfc6', x - 2, y, 14, 13); ret(m, '#fbf0e4', x - 2, y, 14, 3); } }
 })();
 
 const CEUS = [
@@ -325,7 +558,7 @@ const CEUS = [
   [[120, 84, 170], [240, 120, 130], [255, 200, 120]],
   [[70, 74, 170], [100, 95, 200], [170, 130, 210]]
 ];
-const TONS = [[255, 250, 236], [255, 196, 170], [128, 124, 200]];
+const TONS = [[255, 250, 236], [255, 196, 170], [150, 142, 208]];
 const mist = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const naHora = (l, t) => t < .5 ? [0, 1, t * 2] : [1, 2, t * 2 - 1];
 const css = v => `rgb(${v.map(Math.round)})`;
@@ -340,15 +573,17 @@ const imgBrilho = r => brilhos[r] || (brilhos[r] = (() => {
 })());
 const [ceuImg, cg] = nova(W, 200);
 let ceuHora = -1;
-const fioY = x => 158 + Math.sin(x / 8 * Math.PI * 4) ** 2 * 9;
-const [fio, fg] = nova(W, 20);
-for (let x = 0; x < W; x++) ret(fg, '#4a2a4a', x, fioY((x - 12) / 27) - 157);
-const lembr = [[930, 0], [712, 1], [530, 2]].map(([y, i]) => ({ x: trilha(y), y, i, pego: false }));
+const N1 = Math.ceil(CONFIG.fotos.length / 2), N2 = CONFIG.fotos.length - N1;
+const lembr = CONFIG.fotos.map((_, i) => { const y = i < N1 ? 1350 - (N1 > 1 ? i * 220 / (N1 - 1) : 110) : 830 - (N2 > 1 ? (i - N1) * 330 / (N2 - 1) : 110); return { x: trilha(y), y, i, pego: false }; });
+const gato = { x: 260, y: 900, flip: true, passo: 0, fase: 0, visivel: false, feito: false, bravo: false };
+let grito = null;
+const dizer = (txt, x, y) => { grito = txt ? { txt, x, y } : null; };
 let estado, p, cao, alvo, t = 0, rel = 0, hora = .5, horaAlvo = .5, cam = 0, camDe = 0, ele, parts = [], fogos = [], marcado = 0;
 const teclas = new Set();
 function zerar() {
-  p = { x: trilha(1096), y: 1096, dir: 'cima', flip: false, passo: 0 };
-  cao = { x: 96, y: 1110, flip: false, passo: 0 };
+  p = { x: trilha(INICIO), y: INICIO, dir: 'cima', flip: false, passo: 0 };
+  cao = { x: 54, y: 1412, flip: false, passo: 0, segue: false };
+  Object.assign(gato, { fase: 0, visivel: false, feito: false, bravo: false }); dizer(null);
   ele = { dir: 'cima', flip: false }; alvo = null; parts = []; fogos = [];
   lembr.forEach(l => l.pego = false); placar();
 }
@@ -356,14 +591,14 @@ const mudar = e => { estado = e; rel = 0; marcado = 0; };
 const ver = (id, s) => $(id).classList.toggle('some', !s);
 
 function placar() {
-  const g = $('placar').getContext('2d'); g.clearRect(0, 0, 42, 12);
+  const g = $('placar').getContext('2d'); $('placar').width = Math.max(1, lembr.length * 14);
   lembr.forEach((l, i) => { const [k, q] = nova(12, 10); coracao(q, 2, 2, l.pego ? '#e8304f' : '#75506a', l.pego ? '#ffb3ba' : '#75506a'); g.drawImage(contornar(k, '#fff6df'), i * 14, 1); });
 }
 function livre(x, y) {
   if (y < 214 || y > WH - 12 || x < 14 || x > W - 14) return false;
   if (y > PONTES[1][0] - 2 && y < PONTES[1][1]) { if (Math.abs(x - 120) > 20) return false; }
   if (y > PONTES[0][0] - 6 && y < PONTES[0][1] + 2) { if (Math.abs(x - 120) > 16) return false; }
-  if (x < 92 && y > 1010 && y < 1052) return false;
+  if (x < 92 && y > 1360 && y < 1402) return false;
   return !objs.some(o => o.raio && Math.abs(x - o.x) < o.raio + 5 && y - o.y > -7 && y - o.y < 6);
 }
 function andar(dx, dy, v) {
@@ -386,7 +621,7 @@ function atualizar(dt) {
   hora += (horaAlvo - hora) * Math.min(1, dt * .9);
   const v = 62 * dt;
   if (estado === 'pan') {
-    const k = Math.min(1, rel / 2.8), s = k * k * (3 - 2 * k);
+    const k = Math.min(1, rel / 3.4), s = k * k * (3 - 2 * k);
     cam = (WH - H) * s; if (k === 1) mudar('andar');
   } else if (estado === 'andar') {
     let dx = 0, dy = 0;
@@ -395,13 +630,16 @@ function atualizar(dt) {
     if (dx || dy) { alvo = null; if (!andar(dx * 9, dy * 9, v)) p.passo = 0; }
     else if (alvo) { if (Math.hypot(alvo.x - p.x, alvo.y - p.y) < 3 || !andar(alvo.x - p.x, alvo.y - p.y, v)) { alvo = null; p.passo = 0; } }
     else p.passo = 0;
-    horaAlvo = lim((1096 - p.y) / 830, 0, 1) * .55;
-    for (const l of lembr) if (!l.pego && Math.hypot(l.x - p.x, l.y - p.y) < 34) {
+    horaAlvo = lim((INICIO - p.y) / 1130, 0, 1) * .62;
+    if (!gato.feito && p.y < 992) { mudar('gato'); alvo = null; p.passo = 0; Object.assign(gato, { fase: 0, visivel: true, x: 262, y: p.y - 34, passo: 0 }); bip([220, 175, 147]); }
+    for (const l of lembr) if (!l.pego && (Math.hypot(l.x - p.x, l.y - p.y) < 24 || p.y < l.y)) {
       l.pego = true; placar(); alvo = null; p.passo = 0; bip([660, 880, 1175]);
       for (let i = 0; i < 10; i++) soltar(l.x, l.y - 12, 1);
-      $('ft').textContent = CONFIG.lembrancas[l.i][0]; $('fp').textContent = CONFIG.lembrancas[l.i][1]; ver('fala', 1); mudar('fala');
+      mostrarFoto(l.i); ver('fala', 1); mudar('fala');
     }
     if (p.y < 326) { mudar('encontro'); p.passo = 0; p.dir = 'cima'; bip([880, 1320]); }
+  } else if (estado === 'gato') {
+    cenaGato(dt);
   } else if (estado === 'encontro') {
     if (rel > 1.3) ele.dir = 'baixo';
     if (rel > 1.4 && !marcado) { marcado = 1; bip([784, 988, 1175, 1568]); for (let i = 0; i < 8; i++) soltar(120, 230, 1); }
@@ -416,22 +654,69 @@ function atualizar(dt) {
     if (rel > 4 && Math.random() < dt * 1.5) fogo();
     if (rel > 7 && !marcado) { marcado = 1; ver('cartao', 1); bip([523, 659, 784, 1047]); }
   }
-  if (estado !== 'titulo') {
+  if (cao.segue && estado !== 'gato') {
     const dx = p.x - cao.x + (estado === 'abraco' ? -40 : p.flip ? 20 : -20), dy = p.y + 7 - cao.y + (estado === 'abraco' ? 14 : 0), d = Math.hypot(dx, dy);
     if (d > 9 || (cao.anda && d > 3)) { const a = Math.min(d, 70 * dt); cao.x += dx / d * a; cao.y += dy / d * a; cao.passo += a / 5; cao.anda = true; if (Math.abs(dx) > 2) cao.flip = dx < 0; } else cao.anda = false;
-    const noCaminho = PONTES.some(([a, b]) => cao.y > a - 4 && cao.y < b + 4); if (noCaminho) cao.x = lim(cao.x, 104, 136);
+    const noCaminho = PONTES.some(([a, b]) => cao.y > a - 4 && cao.y < b + 4); if (noCaminho) cao.x = lim(cao.x, 106, 134);
   }
   if (!['titulo', 'pan'].includes(estado)) cam += (lim(p.y - H * .6, 0, WH - H) - cam) * Math.min(1, dt * 5);
-  if (cam < 260 && Math.random() < dt * 5) parts.push({ x: 140 + Math.random() * 90, y: 170 + Math.random() * 40, vx: -9 - Math.random() * 9, vy: 14 + Math.random() * 8, v: 6, tipo: 'petala' });
   parts = parts.filter(q => (q.v -= dt) > 0);
-  for (const q of parts) { q.x += (q.vx + (q.tipo === 'petala' ? Math.sin(t * 3 + q.y * .1) * 9 : 0)) * dt; q.y += q.vy * dt; }
+  for (const q of parts) { q.x += q.vx * dt; q.y += q.vy * dt; }
   fogos = fogos.filter(q => (q.v -= dt) > 0);
   for (const q of fogos) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 1 - dt * 1.3; q.vy = q.vy * (1 - dt * 1.3) + 7 * dt; }
 }
+function mostrarFoto(i) {
+  const f = CONFIG.fotos[i], q = $('quadro'); q.textContent = '';
+  if (f.img) { const im = new Image(); im.alt = f.titulo || 'Foto ' + (i + 1); im.src = f.img; q.append(im); }
+  else {
+    const [k, g] = nova(90, 120);
+    ret(g, '#243a5e', 0, 0, 90, 120); ret(g, '#2c4a6c', 0, 40, 90, 34); ret(g, '#152238', 0, 74, 90, 46);
+    for (let n = 0; n < 70; n++) ret(g, ['#ffe9b0', '#bfe6ff', '#ffc870'][n % 3], Math.random() * 90, 68 + Math.random() * 22);
+    ret(g, '#fff6df', 25, 38, 40, 28); ret(g, '#fff6df', 37, 33, 16, 6); elipse(g, '#3a1c33', 45, 52, 10, 10); elipse(g, '#7fa8d2', 45, 52, 7, 7); ret(g, '#e8304f', 57, 42, 4, 3);
+    g.fillStyle = '#fff6df'; g.font = '700 13px "Pixelify Sans",monospace'; g.textAlign = 'center'; g.fillText('Foto ' + (i + 1), 45, 106); q.append(k);
+  }
+  $('ft').textContent = f.titulo; $('fp').textContent = f.texto;
+}
+const ir = (o, x, y, v) => {
+  const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy); if (d < 1.5) return true;
+  const a = Math.min(d, v); o.x += dx / d * a; o.y += dy / d * a; o.passo += a / (o === p ? 7 : 6); o.anda = true;
+  if (Math.abs(dx) > 1) o.flip = dx < 0;
+  if (o === p) o.dir = Math.abs(dy) > Math.abs(dx) * 1.3 ? (dy < 0 ? 'cima' : 'baixo') : 'lado';
+  return false;
+};
+const FUGA = [[64, 996], [60, 1050], [120, 1076], [176, 1046], [168, 990], [84, 972]];
+function cenaGato(dt) {
+  const prox = () => { gato.fase++; rel = 0; marcado = 0; }, f = gato.fase; gato.anda = cao.anda = false;
+  const olhar = o => { p.dir = 'lado'; p.flip = o.x < p.x; p.passo = 0; };
+  if (f === 0) { olhar(gato); if (ir(gato, p.x + 42, p.y + 1, 52 * dt) || rel > 6) { gato.i = 0; bip([330, 311]); prox(); } }
+  else if (f === 1) {
+    const [x, y] = FUGA[gato.i]; if (ir(p, x, y, 92 * dt)) gato.i++;
+    if (Math.hypot(p.x - gato.x, p.y - gato.y) > 34) ir(gato, p.x, p.y, 88 * dt);
+    if (gato.i >= FUGA.length) prox();
+  } else if (f === 2) {
+    if (Math.hypot(p.x - gato.x, p.y - gato.y) > 44 || Math.abs(gato.y - p.y) > 4) ir(gato, p.x + 42, p.y + 2, 60 * dt);
+    olhar(gato); gato.flip = gato.x > p.x;
+    if (rel > .5) dizer(CONFIG.chamado, p.x, p.y - 62);
+    if (rel > .5 && !marcado) { marcado = 1; bip([784, 988, 1175]); }
+    if (rel > 1.7) { cao.x = 80; cao.y = Math.min(cam + H + 30, WH - 20); prox(); }
+  } else if (f === 3) {
+    olhar(gato); if (rel > .9) dizer(null);
+    if (ir(cao, p.x + 19, p.y + 4, 190 * dt)) { cao.flip = false; gato.bravo = true; dizer('AU! AU!', cao.x + 12, p.y - 60); bip([196, 147, 196, 147]); prox(); }
+  } else if (f === 4) {
+    olhar(gato); cao.flip = false; gato.pulo = Math.max(0, Math.sin(Math.min(1, rel / .4) * Math.PI)) * 12; gato.x += rel < .4 ? 26 * dt : 0;
+    if (rel > 1.1) { gato.bravo = false; gato.pulo = 0; dizer(null); prox(); }
+  } else if (f === 5) {
+    olhar(gato); const foi = ir(gato, 270, p.y - 30, 170 * dt); if (gato.x < 236) ir(cao, gato.x - 30, gato.y + 4, 160 * dt); else dizer('AU!', cao.x, cao.y - 34);
+    if (foi && rel > 1.6) { gato.visivel = false; dizer(null); prox(); }
+  } else if (f === 6) {
+    p.dir = 'lado'; p.flip = false;
+    if (ir(cao, p.x + 24, p.y + 3, 90 * dt)) { cao.flip = true; if (!marcado) { marcado = 1; rel = 0; bip([523, 659, 784, 1047]); dizer(CONFIG.elogio, 120, p.y - 62); for (let i = 0; i < 12; i++) soltar(cao.x, cao.y - 24, 1); } if (rel > 2) { dizer(null); gato.feito = true; cao.segue = true; mudar('andar'); } }
+  }
+}
 const soltar = (x, y, forte) => parts.push({ x, y, vx: (Math.random() - .5) * (forte ? 70 : 12), vy: -16 - Math.random() * (forte ? 34 : 10), v: 1.4 + Math.random(), tipo: 'coracao' });
 function fogo() {
-  const x = 30 + Math.random() * 120, y = 30 + Math.random() * 60, cor = ['#ff6b88', '#ffe07a', '#8fe8ff', '#ffb0e8'][Math.random() * 4 | 0];
-  for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283; fogos.push({ x, y, vx: 16 * Math.sin(a) ** 3 * 2.3, vy: -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 2.3, v: 1.7 + Math.random() * .7, cor }); }
+  const x = [42, 118, 196][Math.random() * 3 | 0], y = 72 + Math.random() * 28, cor = ['#ff6b88', '#ffe07a', '#8fe8ff', '#ffb0e8'][Math.random() * 4 | 0];
+  for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283; fogos.push({ x, y, vx: 16 * Math.sin(a) ** 3 * 1.9, vy: -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 1.9, v: 1.7 + Math.random() * .7, cor }); }
 }
 
 const sombra = (x, y, r) => { c.globalAlpha = .28; elipse(c, '#2a1038', x, y, r, Math.max(2, r * .3)); c.globalAlpha = 1; };
@@ -452,46 +737,47 @@ function desenhar() {
       for (let n = 0; n < N; n++) { const q = n / (N - 1) * 2, a = Math.min(1, q | 0); ret(cg, css(mist(ceu[a], ceu[a + 1], q - a)), 0, n * 14, W, 14); if (n) for (let x = 0; x < W; x += 2) cg.fillRect(x, n * 14 - 1, 1, 1); }
     }
     c.drawImage(ceuImg, 0, Y);
-    const sol = 60 + hora * 150; if (hora < .9) { elipse(c, '#ffe9a8', 62, Y + sol, 15, 15); elipse(c, '#fffbe0', 62, Y + sol, 12, 12); }
+    const sol = 60 + hora * 110; if (hora < .9) { elipse(c, '#ffe9a8', 62, Y + sol, 15, 15); elipse(c, '#fffbe0', 62, Y + sol, 12, 12); }
     c.globalAlpha = .75; for (const [x, y, w] of [[20, 44, 46], [130, 26, 60], [70, 84, 54], [190, 100, 40]]) { const X = Math.round((x + t * 2) % (W + 80)) - 60; for (const [a, b, l] of [[8, 0, .5], [3, 3, .8], [0, 6, 1]]) ret(c, css(mist(ceu[2], [255, 240, 235], .55)), X + a, Y + y + b, w * l | 0, 3); } c.globalAlpha = 1;
   }
   c.drawImage(mundo, 0, Y);
-  c.fillStyle = '#a8def0'; for (let n = 0; n < 22; n++) { const x = (n * 37 + t * 14) % (W + 20) - 10, y = 654 + (n * 13) % 30; if (x < 88 || x > 148) c.fillRect(Math.round(x), Y + y, 5 + n % 5, 1); }
-  const lista = objs.filter(o => o.y + Y > -10 && o.y + Y < H + 110).map(o => ({ y: o.y, f: () => { sombra(o.x, o.y + Y, o.img.width * .3); figura(o.img, o.x, o.y + Y); } }));
+  c.globalAlpha = lim((hora - .12) * 3, 0, 1); if (Y > -200) c.drawImage(cidade, 0, Y); c.globalAlpha = 1;
+  const lista = objs.filter(o => o.y + Y > -10 && o.y + Y < H + 110).map(o => ({ y: o.y, f: () => { sombra(o.x, o.y + Y, Math.min(26, o.img.width * .3)); figura(o.img, o.x, o.y + Y); } }));
   for (const l of lembr) if (!l.pego) lista.push({ y: l.y, f: () => { sombra(l.x, l.y + Y, 6); c.drawImage(CORACAO_IMG, 0, 0, 12, 10, Math.round(l.x) - 12, Math.round(l.y + Y - 28 + Math.sin(t * 3) * 3), 24, 20); } });
   if (estado !== 'abraco') {
-    lista.push({ y: 262, f: () => { sombra(120, 262 + Y, 9); figura(ELE[ele.dir][0], 120, 262 + Y); if (estado === 'encontro' && rel > 1.4) balao(120, 204 + Y, 'c'); } });
-    lista.push({ y: p.y, f: () => { sombra(p.x, p.y + Y, 9); figura(ELA[p.dir][Math.floor(p.passo) % 4], p.x, p.y + Y, p.dir === 'lado' && p.flip); if (estado === 'encontro' && rel < 1.3) balao(p.x, p.y - 58 + Y, '!'); } });
+    lista.push({ y: 262, f: () => { sombra(120, 262 + Y, 9); figura(ELE[ele.dir][0], 120, 262 + Y); if (estado === 'encontro' && rel > 1.4) balao(120, 194 + Y, 'c'); } });
+    lista.push({ y: p.y, f: () => { sombra(p.x, p.y + Y, 9); figura(ELA[p.dir][Math.floor(p.passo) % 4], p.x, p.y + Y, p.dir === 'lado' && p.flip); if (estado === 'encontro' && rel < 1.3) balao(p.x, p.y - 66 + Y, '!'); if (estado === 'gato' && gato.fase < 2) balao(p.x, p.y - 66 + Y, '!'); } });
   } else lista.push({ y: 268, f: () => { sombra(120, 268 + Y, 16); figura(ABRACO, 120 + Math.round(Math.sin(t * 1.6)), 268 + Y); } });
-  lista.push({ y: cao.y, f: () => { sombra(cao.x, cao.y + Y, 8); figura(CAO[cao.anda ? Math.floor(cao.passo) % 2 : Math.floor(t * 3) % 2 && estado === 'abraco' ? 1 : 0], cao.x, cao.y + Y, cao.flip); } });
+  const pc = estado === 'gato' ? cao.anda : cao.segue && cao.anda;
+  lista.push({ y: cao.y, f: () => { sombra(cao.x, cao.y + Y, 10); figura(CAO[pc ? Math.floor(cao.passo) % 2 : cao.segue || (estado === 'gato' && gato.fase > 2) ? (gato.fase === 4 && Math.sin(t * 22) > 0 ? 1 : 0) : 2], cao.x, cao.y + Y, cao.flip); } });
+  if (gato.visivel) lista.push({ y: gato.y, f: () => { sombra(gato.x, gato.y + Y, 8); figura(GATO[gato.bravo ? 2 : gato.anda ? Math.floor(gato.passo) % 2 : 0], gato.x, gato.y + Y - (gato.pulo || 0), gato.flip); } });
   lista.sort((a, b) => a.y - b.y).forEach(o => o.f());
-  for (const q of parts) if (q.tipo === 'petala') ret(c, '#ffd84a', q.x, q.y + Y, 2, Math.sin(t * 5 + q.x) > 0 ? 2 : 1);
   c.globalCompositeOperation = 'multiply'; ret(c, css(mist(TONS[i], TONS[j], k)), 0, 0, W, H);
   c.globalCompositeOperation = 'lighter';
   if (noite > 0) {
     const brilho = (x, y, r, f = 1) => { if (y < -r || y > H + r) return; r = Math.round(r); c.globalAlpha = noite * f; c.drawImage(imgBrilho(r), Math.round(x) - r - 1, Math.round(y) - r - 1); c.globalAlpha = 1; };
     for (const o of objs) if (o.luz) brilho(o.x, o.y - 42 + Y, 46 + Math.sin(t * 5 + o.y) * 1.5);
-    brilho(182, 192 + Y, 74, .55); brilho(120, 246 + Y, 50, .3); brilho(26, 1005 + Y, 20); brilho(67, 1005 + Y, 20);
-    for (let n = 0; n < 9; n++) brilho(12 + n * 27, Y + 158 + Math.sin(n / 8 * Math.PI * 4) ** 2 * 9, 11, .8);
+    brilho(36, 60 + Y, 44); brilho(204, 60 + Y, 44); brilho(52, 246 + Y, 52, .55); brilho(194, 246 + Y, 52, .55); brilho(120, 246 + Y, 50, .3); brilho(26, 1355 + Y, 20); brilho(67, 1355 + Y, 20); c.globalAlpha = .55 * noite; if (Y > -200) c.drawImage(cidade, 0, Y); c.globalAlpha = 1;
   }
   c.globalCompositeOperation = 'source-over';
   if (Y > -200) {
-    c.drawImage(fio, 0, 155 + Y);
-    for (let n = 0; n < 9; n++) { const x = 12 + n * 27, y = 158 + Math.sin(n / 8 * Math.PI * 4) ** 2 * 9 + Y; ret(c, CONTORNO, x - 1, y - 3, 3, 2); ret(c, noite > .3 ? '#fff0b0' : '#e8d8c0', x - 1, y - 1, 3, 3); }
     c.globalAlpha = lim((hora - .7) * 4, 0, 1);
-    for (const [x, y, f] of estrelas) if (Math.hypot((x - 182) / 54, (y - 180) / 48) > 1.05 && Math.sin(t * 2 + f) > -.6) ret(c, '#fff6df', x, y + Y);
-    elipse(c, '#fff3cf', 54, 42 + Y, 13, 13); elipse(c, '#e8d3ae', 58, 38 + Y, 3, 3); elipse(c, '#e8d3ae', 50, 48 + Y, 4, 3);
+    for (const [x, y, f] of estrelas) if (y > 40 && y < 112 && (x + 1) % 78 > 8 && Math.abs(x - 36) > 7 && Math.abs(x - 204) > 7 && Math.sin(t * 2 + f) > -.6) ret(c, '#fff6df', x, y + Y);
+    elipse(c, '#fff3cf', 118, 66 + Y, 12, 12); elipse(c, '#e8d3ae', 122, 62 + Y, 3, 3); elipse(c, '#e8d3ae', 114, 71 + Y, 4, 3);
     c.globalAlpha = 1;
   }
-  if (noite > .4) for (let n = 0; n < 34; n++) { const x = (n * 53 + Math.sin(t * .5 + n) * 14 + W) % W, y = 400 + (n * 97) % 740 + Math.cos(t * .7 + n * 2) * 8 + Y; if (Math.sin(t * 2.2 + n * 1.7) > .1) ret(c, '#e8ff8a', x, y, 2, 2); }
+  if (noite > .4) for (let n = 0; n < 34; n++) { const x = (n * 53 + Math.sin(t * .5 + n) * 14 + W) % W, y = 400 + (n * 97) % 1060 + Math.cos(t * .7 + n * 2) * 8 + Y; if (Math.sin(t * 2.2 + n * 1.7) > .1) ret(c, '#e8ff8a', x, y, 2, 2); }
   for (const q of parts) if (q.tipo === 'coracao') { c.globalAlpha = Math.min(1, q.v * 2); coracao(c, Math.round(q.x) - 3, Math.round(q.y + Y), '#ff4d6a', '#ffd0d6'); }
   for (const q of fogos) { c.globalAlpha = Math.min(1, q.v); ret(c, q.cor, q.x, q.y + Y, 2, 2); }
   c.globalAlpha = 1;
+  const gr = $('grito'); gr.classList.toggle('some', !grito);
+  if (grito) { if (gr.textContent !== grito.txt) gr.textContent = grito.txt; gr.style.left = lim(grito.x / W * 100, 26, 74) + '%'; gr.style.top = (grito.y + Y) / H * 100 + '%'; }
   if (alvo && estado === 'andar') coracao(c, Math.round(alvo.x) - 3, Math.round(alvo.y + Y - 3 + Math.sin(t * 8)), '#fff6df', '#ffffff');
 }
 
 let ac, som = true, prox = 0, nota = 0, vol;
 const MEL = [64, 67, 72, 71, 67, 0, 64, 67, 69, 72, 76, 74, 72, 0, 69, 0, 65, 69, 72, 77, 76, 0, 72, 69, 67, 71, 74, 72, 71, 67, 0, 0];
+const TENSO = [52, 0, 53, 0, 52, 0, 56, 53];
 const BAI = [48, 55, 64, 55, 45, 52, 60, 52, 41, 48, 57, 48, 43, 50, 59, 50];
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 function tocar(f, q, d, tipo, g) {
@@ -503,8 +789,8 @@ function musica() {
   if (!ac || ac.state !== 'running') return;
   if (prox < ac.currentTime) prox = ac.currentTime + .05;
   while (prox < ac.currentTime + .3) {
-    const n = MEL[nota % 32]; if (n) tocar(hz(n), prox, .5, 'square', .035);
-    tocar(hz(BAI[(nota >> 1) % 16]), prox, .34, 'triangle', nota % 2 ? .04 : .1); prox += .27; nota++;
+    const fuga = estado === 'gato' && gato.fase < 6, n = (fuga ? TENSO : MEL)[nota % (fuga ? 8 : 32)]; if (n) tocar(hz(n), prox, fuga ? .16 : .5, 'square', .035);
+    tocar(hz(fuga ? 40 + nota % 2 : BAI[(nota >> 1) % 16]), prox, .34, 'triangle', nota % 2 ? .04 : .1); prox += fuga ? .14 : .27; nota++;
   }
 }
 const bip = l => { if (ac) l.forEach((f, i) => tocar(f, ac.currentTime + i * .08, .22, 'square', .06)); };
@@ -513,8 +799,8 @@ setInterval(musica, 100);
 let digita;
 function abrirCarta() {
   ver('cartao', 0); ver('carta', 1); mudar('carta'); horaAlvo = 1;
-  const alvoT = $('texto'), txt = CONFIG.carta + '\n\n' + CONFIG.ele; let n = 0;
-  alvoT.innerHTML = '<b></b><span></span>'; alvoT.firstChild.textContent = CONFIG.ela + ',\n\n';
+  const alvoT = $('texto'), txt = CONFIG.carta + (CONFIG.assinatura ? '\n\n' + CONFIG.assinatura : ''); let n = 0;
+  alvoT.innerHTML = '<b></b><span></span>'; alvoT.firstChild.textContent = CONFIG.saudacao + ',\n\n';
   clearInterval(digita);
   digita = setInterval(() => { alvoT.lastChild.textContent = txt.slice(0, ++n); alvoT.scrollTop = 9999; if (n >= txt.length) clearInterval(digita); }, 38);
   alvoT.onclick = () => { clearInterval(digita); alvoT.lastChild.textContent = txt; };
@@ -523,7 +809,7 @@ $('jogar').onclick = () => {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (!vol) { vol = ac.createGain(); vol.connect(ac.destination); } ac.resume().catch(() => {}); } catch (e) { ac = null; }
   ver('inicio', 0); ver('topo', 1); zerar(); horaAlvo = 0; mudar('pan');
 };
-$('som').onclick = () => { som = !som; if (vol) vol.gain.value = som ? 1 : 0; $('som').textContent = som ? 'Som: ligado' : 'Som: desligado'; };
+$('som').onclick = () => { som = !som; if (vol) vol.gain.value = som ? 1 : 0; $('som').textContent = som ? 'Som' : 'Mudo'; };
 const fechar = () => { if (estado === 'fala' && rel > .4) { ver('fala', 0); mudar('andar'); } };
 $('abrir').onclick = abrirCarta;
 $('denovo').onclick = () => { clearInterval(digita); ver('carta', 0); zerar(); horaAlvo = 0; mudar('pan'); };
@@ -546,10 +832,15 @@ function medir() {
   const r = $('palco').getBoundingClientRect(); H = lim(Math.round(W * r.height / Math.max(1, r.width)), 200, 640); tela.width = W; tela.height = H;
 }
 addEventListener('resize', medir);
-$('sub').textContent = `${CONFIG.ele} marcou um encontro com ${CONFIG.ela}`;
-$('para').textContent = 'Para ' + CONFIG.ela;
+$('sub').textContent = CONFIG.sub;
+$('para').textContent = CONFIG.para;
 (() => { const g = $('env').getContext('2d'); ret(g, CONTORNO, 1, 3, 30, 21); ret(g, '#ffe3b0', 2, 4, 28, 19); for (let i = 0; i < 12; i++) { ret(g, '#c98a58', 3 + i, 5 + i * .8, 2, 1); ret(g, '#c98a58', 27 - i, 5 + i * .8, 2, 1); } coracao(g, 12, 11); })();
-medir(); zerar(); mudar('titulo'); p.y = 1096;
+(() => {
+  const g = $('casal').getContext('2d');
+  for (const [img, x, sy] of [[RET_ELA, 1, 10], [RET_ELE, 85, 6]]) { ret(g, CONTORNO, x, 0, 64, 66); ret(g, '#fff6df', x + 1, 1, 62, 64); ret(g, '#2c4a6c', x + 3, 3, 58, 60); g.drawImage(img, 22, sy, 84, 87, x + 3, 3, 58, 60); }
+  g.drawImage(CORACAO_IMG, 0, 0, 12, 10, 63, 24, 24, 20);
+})();
+medir(); zerar(); mudar('titulo');
 $('jogar').hidden = false; $('aviso').textContent = 'Toque onde ela deve ir, ou use as setas';
 let antes = 0;
 requestAnimationFrame(function quadro(a) {
